@@ -16,8 +16,10 @@
 | M7 traffic(HAR) | ✅（最小） | HAR → `traffic_sample`，含路径归一化 |
 | S5 适配器修复 | ✅ | 修 5 个缺陷（PF-010/011/012/013/014），真仓复测 api/ui_call recall 转 1.00 |
 | 前端定位治理 | ✅ | `kb probe` + `docs/TESTID-GUIDE.md` + `locator-gap.csv`（14 缺口）+ 4 个可 apply 补丁 |
+| R1 oracle 编译器 | ✅ | AST 白名单 + JSONPath + 四态判定；5 条注入实测返回 error 而非 pass |
+| R2 runner | ✅ | `kb run` 调 pytest + json-report，产 RUN-* 与 RAN_AS；e2e 覆盖 pass/fail/退出码 |
 
-验证：`py -3 -m pytest -o addopts="" --tb=no -q` → **102 passed**（含文档一致性守卫 6 条、CI 配置守卫 8 条）。
+验证：`py -3 -m pytest -o addopts="" --tb=no -q` → **169 passed**（含 oracle 46 条、runner 21 条、文档守卫 6 条、CI 守卫 8 条）。
 
 ## ① 状态迁移回连事件（已完成）
 

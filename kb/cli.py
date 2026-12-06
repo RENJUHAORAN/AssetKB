@@ -8,7 +8,7 @@ import argparse
 import json
 import subprocess
 import sys
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -414,6 +414,173 @@ def cmd_probe(args) -> int:
 
 
 # ---------------------------------------------------------------------------
+# run
+# ---------------------------------------------------------------------------
+def _select_args(args) -> tuple[list[str], list[str]]:
+    cases: list[str] = []
+    if getattr(args, "case", None):
+        cases.extend(args.case)
+    events: list[str] = []
+    if getattr(args, "event", None):
+        events.extend(args.event)
+    if getattr(args, "changed", False):
+        base = args.base or "HEAD~1"
+        changed = _changed_files(_root(args), base)
+        # 复用 impact 的选片逻辑：改了什么 -> 受影响节点 -> 相关 case
+        spec = load_spec(_root(args))
+        adj: dict[str, set[str]] = {}
+        for edge in spec.edges:
+            a, b = edge.data.get("from"), edge.data.get("to")
+            adj.setdefault(a, set()).add(b)
+            adj.setdefault(b, set()).add(a)
+        seed = {n.id for n in spec.nodes if _evidence_files(n) & changed}
+        visited = set(seed)
+        frontier = set(seed)
+        for _ in range(args.depth):
+            nxt: set[str] = set()
+            for node in frontier:
+                nxt |= adj.get(node, set())
+            frontier = nxt - visited
+            visited |= frontier
+        cases.extend(
+            nid for nid in visited if nid.startswith("CASE-")
+        )
+        if not cases:
+            print(f"[run] --changed 未命中任何 case（base={base}, 变更 {len(changed)} 文件）", file=sys.stderr)
+    return sorted(set(cases)), sorted(set(events))
+
+
+def cmd_run(args) -> int:
+    from kb.runner import (
+        EXIT_OK,
+        Selection,
+        aggregate,
+        build_ran_as_edges,
+        build_run_node,
+        classify_pytest,
+        evaluate_for_case,
+        exit_code_for,
+        render_failure_report,
+        run_id,
+        run_scripts,
+        select,
+        write_runs,
+    )
+
+    root = _root(args)
+    spec = load_spec(root)
+    case_ids, event_ids = _select_args(args)
+    if not case_ids and not event_ids:
+        raise UsageError("至少要指定 --case / --event / --changed 之一")
+
+    selection = select(spec, case_ids=case_ids, event_ids=event_ids)
+    summary = selection.summary()
+
+    if args.dry_run:
+        payload = {
+            "select": summary,
+            "cases": [c.id for c in selection.cases],
+            "scripts": sorted({s.id for s in selection.scripts}),
+            "oracles": {k: [o.id for o in v] for k, v in selection.oracles.items()},
+            "skipped": [{"id": cid, "reason": why} for cid, why in selection.skipped],
+            "notes": selection.notes,
+        }
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return EXIT_OK
+
+    started_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    script_runs = run_scripts(selection.scripts, root=root, timeout=args.timeout)
+
+    # 判定：把每个脚本的 pytest 结果作为 payload 传入 oracle
+    oracle_results = []
+    for run in script_runs:
+        payload = {
+            "script": run.script_id,
+            "passed": run.ok,
+            "summary": (run.report or {}).get("summary") or {},
+            "tests": (run.report or {}).get("tests") or [],
+        }
+        for case in selection.cases:
+            if any(s.id == run.script_id for s in selection.scripts):
+                oracle_results.extend(
+                    evaluate_for_case(
+                        selection,
+                        case.id,
+                        payload,
+                        evidence={"endpoint": run.path, "status": "ok" if run.ok else "failed"},
+                        trace=[case.id],
+                    )
+                )
+
+    aggregate_result = aggregate(oracle_results, script_runs)
+    result = aggregate_result["result"]
+    duration_ms = sum(r.duration_ms for r in script_runs)
+
+    domain = args.domain or next((c.data.get("domain") for c in selection.cases), "run")
+    rid = args.run_id or run_id(str(domain))
+
+    envelope = {
+        "schema_version": "1.0",
+        "command": "run",
+        "status": {"pass": "pass", "fail": "fail", "error": "degraded", "skip": "pass"}.get(result, "fail"),
+        "run_id": rid,
+        "started_at": started_at,
+        "duration_ms": duration_ms,
+        "select": summary,
+        "result": result,
+        "counts": aggregate_result["counts"],
+        "scripts": [
+            {
+                "id": run.script_id,
+                "path": run.path,
+                "result": classify_pytest(run.report, 0 if run.ok else 1),
+                "duration_ms": run.duration_ms,
+                "error": run.error,
+            }
+            for run in script_runs
+        ],
+        "oracles": [item.to_dict() for item in oracle_results],
+        "skipped": [{"case": cid, "reason": why} for cid, why in selection.skipped],
+    }
+    if not args.no_timestamp:
+        envelope["generated_at"] = started_at
+
+    failures = render_failure_report(oracle_results)
+    if failures:
+        print(failures, file=sys.stderr)
+
+    out = json.dumps(envelope, ensure_ascii=False, indent=2)
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(out + chr(10), encoding="utf-8")
+    else:
+        sys.stdout.write(out + chr(10))
+
+    if not args.no_write:
+        node = build_run_node(
+            run=rid,
+            domain=str(domain),
+            result=result,
+            started_at=started_at,
+            duration_ms=duration_ms,
+            env=args.env,
+            commit=None,
+            log_ref=str(Path(".kb") / "runs"),
+            counts=aggregate_result["counts"],
+            owner=args.owner or "kb",
+        )
+        edges = build_ran_as_edges(
+            rid,
+            selection.scripts,
+            source_ref={"ref_kind": "code", "file": "kb/runner.py", "line": 1, "at": started_at},
+        )
+        path = write_runs(root, str(domain), [node], edges)
+        print(f"[run] RUN 记录写入 {path}", file=sys.stderr)
+
+    return exit_code_for(result)
+
+
+# ---------------------------------------------------------------------------
 # impact
 # ---------------------------------------------------------------------------
 def cmd_impact(args) -> int:
@@ -527,6 +694,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_probe.add_argument("--format", choices=["csv", "md"], default="csv")
     p_probe.add_argument("--max-p0", type=int, help="P0 缺口数超过该值则退出码 1（CI 门禁用）")
     p_probe.set_defaults(func=cmd_probe)
+
+    p_run = sub.add_parser("run", help="执行并判定（选→跑→判）")
+    add_common(p_run)
+    p_run.add_argument("--case", nargs="*", help="按用例 ID 选")
+    p_run.add_argument("--event", nargs="*", help="按业务事件 ID 选")
+    p_run.add_argument("--changed", action="store_true", help="按 git 变更选（复用 impact）")
+    p_run.add_argument("--depth", type=int, default=2)
+    p_run.add_argument("--env", help="环境 ID，写进 RUN 节点")
+    p_run.add_argument("--suite", help="按 tag 选（预留）")
+    p_run.add_argument("--domain", help="RUN 节点所属域")
+    p_run.add_argument("--run-id", dest="run_id", help="指定 RUN ID（默认自动生成）")
+    p_run.add_argument("--owner")
+    p_run.add_argument("--timeout", type=int, default=300)
+    p_run.add_argument("--dry-run", action="store_true", help="只选不跑")
+    p_run.add_argument("--no-write", action="store_true", help="不写 spec/runs/")
+    p_run.set_defaults(func=cmd_run)
 
     p_imp = sub.add_parser("impact", help="变更影响面")
     add_common(p_imp)

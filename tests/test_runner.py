@@ -1,0 +1,361 @@
+"""runner 回归测试（R2）。
+
+覆盖：
+  1. 选择逻辑：无 script / 无 oracle 的用例必须 skip（D-3）
+  2. pytest 结果 -> 四态映射
+  3. 整体聚合：error 优先于 fail
+  4. 退出码 0/1/4
+  5. RUN 节点与 RAN_AS 边结构合法（能被 kb check 接受）
+  6. 只写 spec/runs/，不碰 spec/nodes/（D-1）
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from kb.loader import load_spec
+from kb.oracle import ERROR, FAIL, PASS, SKIP
+from kb.runner import (
+    EXIT_ERROR,
+    EXIT_FAIL,
+    EXIT_OK,
+    ScriptRun,
+    aggregate,
+    build_ran_as_edges,
+    build_run_node,
+    classify_pytest,
+    exit_code_for,
+    run_id,
+    select,
+    write_runs,
+)
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+# ---------------------------------------------------------------------------
+# 1. 选择
+# ---------------------------------------------------------------------------
+def test_selection_skips_case_without_script():
+    spec = load_spec(REPO)
+    selection = select(spec, case_ids=["CASE-ORDER-APPROVE-MAIN"])
+    assert selection.cases == []
+    assert any("no script" in reason for _, reason in selection.skipped)
+    assert selection.summary()["skipped_no_script"] == 1
+
+
+def test_selection_unknown_case_reported():
+    spec = load_spec(REPO)
+    selection = select(spec, case_ids=["CASE-NOT-EXIST"])
+    assert selection.cases == []
+    assert any("不存在" in note for note in selection.notes)
+
+
+# ---------------------------------------------------------------------------
+# 2. pytest -> 四态
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "report,expected",
+    [
+        ({"summary": {"passed": 3}}, PASS),
+        ({"summary": {"failed": 1, "passed": 2}}, FAIL),
+        ({"summary": {"error": 1}}, ERROR),
+        ({"summary": {"skipped": 2}}, SKIP),
+        ({"summary": {}}, SKIP),
+        (None, ERROR),
+    ],
+)
+def test_classify_pytest(report, expected):
+    assert classify_pytest(report, 0) == expected
+
+
+# ---------------------------------------------------------------------------
+# 3. 聚合优先级：error > fail > pass > skip
+# ---------------------------------------------------------------------------
+def _script(result: str) -> ScriptRun:
+    payload = {
+        PASS: {"summary": {"passed": 1}},
+        FAIL: {"summary": {"failed": 1}},
+        ERROR: None,
+        SKIP: {"summary": {"skipped": 1}},
+    }[result]
+    return ScriptRun(script_id=f"SCRIPT-{result}", path="x.py", ok=result == PASS, duration_ms=1, report=payload)
+
+
+def test_aggregate_error_beats_fail():
+    from kb.oracle import OracleResult
+
+    results = [
+        OracleResult(oracle_id="O1", result=FAIL, expected="x"),
+        OracleResult(oracle_id="O2", result=ERROR, expected="y"),
+    ]
+    merged = aggregate(results, [])
+    assert merged["result"] == ERROR
+
+
+def test_aggregate_fail_beats_pass():
+    from kb.oracle import OracleResult
+
+    results = [
+        OracleResult(oracle_id="O1", result=PASS, expected="x"),
+        OracleResult(oracle_id="O2", result=FAIL, expected="y"),
+    ]
+    assert aggregate(results, [])["result"] == FAIL
+
+
+def test_aggregate_all_pass():
+    from kb.oracle import OracleResult
+
+    results = [OracleResult(oracle_id="O1", result=PASS, expected="x")]
+    assert aggregate(results, [_script(PASS)])["result"] == PASS
+
+
+def test_aggregate_empty_is_skip():
+    assert aggregate([], [])["result"] == SKIP
+
+
+# ---------------------------------------------------------------------------
+# 4. 退出码
+# ---------------------------------------------------------------------------
+def test_exit_codes():
+    assert exit_code_for(PASS) == EXIT_OK
+    assert exit_code_for(SKIP) == EXIT_OK
+    assert exit_code_for(FAIL) == EXIT_FAIL
+    assert exit_code_for(ERROR) == EXIT_ERROR
+
+
+# ---------------------------------------------------------------------------
+# 5. RUN 节点结构
+# ---------------------------------------------------------------------------
+def test_run_node_is_check_compatible():
+    import jsonschema
+
+    schema = json.loads((REPO / "schema" / "node.schema.json").read_text(encoding="utf-8"))
+    node = build_run_node(
+        run="RUN-ORDER-T20261206-001",
+        domain="order",
+        result="fail",
+        started_at="2026-12-06T10:00:00Z",
+        duration_ms=1234,
+        env="ENV-ORDER-STAGING",
+        commit="9f2c1ab",
+        log_ref=".kb/runs",
+        counts={"pass": 1, "fail": 2, "error": 0, "skip": 0},
+    )
+    jsonschema.Draft202012Validator(schema).validate(node)
+    assert node["props"]["result"] == "fail"
+    assert node["props"]["started_at"]
+
+
+def test_run_id_is_deterministic():
+    from datetime import datetime, timezone
+
+    when = datetime(2026, 12, 6, tzinfo=timezone.utc)
+    assert run_id("order", when, 1) == "RUN-ORDER-T20261206-001"
+    assert run_id("order", when, 7) == "RUN-ORDER-T20261206-007"
+
+
+def test_ran_as_edges_shape():
+    from kb.loader import Item
+
+    script = Item(data={"id": "SCRIPT-ORDER-001", "type": "script"}, path="spec/nodes/order.yaml")
+    edges = build_ran_as_edges(
+        "RUN-ORDER-T20261206-001",
+        [script],
+        source_ref={"ref_kind": "code", "file": "kb/runner.py", "line": 1, "at": "2026-12-06T10:00:00Z"},
+    )
+    assert len(edges) == 1
+    assert edges[0]["predicate"] == "RAN_AS"
+    assert edges[0]["from"].startswith("RUN-")
+    assert edges[0]["to"] == "SCRIPT-ORDER-001"
+
+
+# ---------------------------------------------------------------------------
+# 6. 落盘隔离（D-1）
+# ---------------------------------------------------------------------------
+def test_write_runs_does_not_touch_spec_nodes(tmp_path):
+    node = build_run_node(
+        run="RUN-ORDER-T20261206-001",
+        domain="order",
+        result="pass",
+        started_at="2026-12-06T10:00:00Z",
+        duration_ms=10,
+        env=None,
+        commit=None,
+        log_ref=None,
+        counts={"pass": 1, "fail": 0, "error": 0, "skip": 0},
+    )
+    target = write_runs(tmp_path, "order", [node], [])
+
+    assert target == tmp_path / "spec" / "runs" / "order.yaml"
+    assert target.is_file()
+    assert not (tmp_path / "spec" / "nodes").exists(), "绝不能创建/改写 spec/nodes/"
+
+
+def test_write_runs_is_deterministic(tmp_path):
+    node = build_run_node(
+        run="RUN-ORDER-T20261206-001",
+        domain="order",
+        result="pass",
+        started_at="2026-12-06T10:00:00Z",
+        duration_ms=10,
+        env=None,
+        commit=None,
+        log_ref=None,
+        counts={"pass": 1, "fail": 0, "error": 0, "skip": 0},
+    )
+    first = write_runs(tmp_path, "order", [node], []).read_text(encoding="utf-8")
+    second = write_runs(tmp_path, "order", [node], []).read_text(encoding="utf-8")
+    assert first == second
+
+
+# ---------------------------------------------------------------------------
+# 7. 端到端：真实调 pytest（R2 核心验收）
+# ---------------------------------------------------------------------------
+E2E_NODES = """apiVersion: kb/v1
+kind: NodeList
+metadata: {domain: order}
+nodes:
+  - id: CASE-ORDER-E2E
+    type: case
+    title: e2e case
+    domain: order
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {priority: P0}
+  - id: SCRIPT-ORDER-E2E
+    type: script
+    title: e2e script
+    domain: order
+    source: {kind: code, refs: [{ref_kind: code, file: demo_test.py, line: 1}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {path: demo_test.py, framework: pytest}
+  - id: ORAC-ORDER-E2E
+    type: oracle
+    title: e2e oracle
+    domain: order
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {kind: assert, fields: ["$.passed == True"]}
+"""
+
+E2E_EDGES = """apiVersion: kb/v1
+kind: EdgeList
+metadata: {domain: order}
+edges:
+  - from: SCRIPT-ORDER-E2E
+    to: CASE-ORDER-E2E
+    predicate: EXECUTES
+    source: {kind: code, refs: [{ref_kind: code, file: demo_test.py, line: 1}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+  - from: ORAC-ORDER-E2E
+    to: CASE-ORDER-E2E
+    predicate: ASSERTS
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+"""
+
+
+def _make_e2e_repo(tmp_path: Path, test_body: str) -> Path:
+    (tmp_path / "spec" / "nodes").mkdir(parents=True)
+    (tmp_path / "spec" / "edges").mkdir(parents=True)
+    (tmp_path / "spec" / "nodes" / "order.yaml").write_text(E2E_NODES, encoding="utf-8")
+    (tmp_path / "spec" / "edges" / "order.yaml").write_text(E2E_EDGES, encoding="utf-8")
+    (tmp_path / "demo_test.py").write_text(test_body, encoding="utf-8")
+    return tmp_path
+
+
+def _run_cli(argv, monkeypatch):
+    import io
+    import sys as _sys
+
+    from kb.cli import main
+
+    out, err = io.StringIO(), io.StringIO()
+    monkeypatch.setattr(_sys, "stdout", out)
+    monkeypatch.setattr(_sys, "stderr", err)
+    code = main(argv)
+    return code, out.getvalue(), err.getvalue()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _require_json_report():
+    pytest.importorskip("pytest_jsonreport", reason="需要 pytest-json-report 插件")
+
+
+def test_e2e_pass(tmp_path, monkeypatch):
+    repo = _make_e2e_repo(tmp_path, "def test_ok():\n    assert 1 == 1\n")
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--case", "CASE-ORDER-E2E", "--no-timestamp"], monkeypatch
+    )
+    assert code == 0, err
+    assert '"result": "pass"' in out
+    assert (repo / "spec" / "runs" / "order.yaml").is_file()
+
+
+def test_e2e_fail_exit_1(tmp_path, monkeypatch):
+    repo = _make_e2e_repo(tmp_path, "def test_bad():\n    assert 1 == 2\n")
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--case", "CASE-ORDER-E2E", "--no-timestamp"], monkeypatch
+    )
+    assert code == 1, err
+    assert '"result": "fail"' in out
+    # 三段式失败信息
+    assert "期望:" in err and "实际:" in err and "证据:" in err and "溯源:" in err
+
+
+def test_e2e_run_node_passes_check(tmp_path, monkeypatch):
+    """RUN 节点结构必须能被 kb check 接受（schema 合法）。"""
+    import jsonschema
+    import yaml
+
+    repo = _make_e2e_repo(tmp_path, "def test_ok():\n    assert 1 == 1\n")
+    code, _, err = _run_cli(
+        ["run", "--root", str(repo), "--case", "CASE-ORDER-E2E", "--no-timestamp"], monkeypatch
+    )
+    assert code == 0, err
+    runs = yaml.safe_load((repo / "spec" / "runs" / "order.yaml").read_text(encoding="utf-8"))
+    schema = json.loads((REPO / "schema" / "node.schema.json").read_text(encoding="utf-8"))
+    validator = jsonschema.Draft202012Validator(schema)
+    for node in runs["nodes"]:
+        validator.validate(node)
+    assert runs["nodes"][0]["type"] == "run"
