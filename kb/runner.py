@@ -443,31 +443,50 @@ def build_ran_as_edges(run: str, scripts: Iterable[Item], *, source_ref: dict) -
     return edges
 
 
+def _existing_run_edges(path: Path) -> list[dict]:
+    import yaml
+
+    if not path.is_file():
+        return []
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except (OSError, yaml.YAMLError):
+        return []
+    return [e for e in (data.get("edges") or []) if isinstance(e, dict)]
+
+
 def write_runs(root: Path, domain: str, nodes: list[dict], edges: list[dict]) -> Path:
-    """只写 spec/runs/，绝不碰 spec/nodes/（D-1）。"""
+    """只写 spec/runs/，绝不碰 spec/nodes/（D-1）。
+
+    R5：**追加合并**而不是覆盖 —— 之前的实现每次重写整个文件，
+    第一个 RUN 记录会被第二次运行直接抹掉（历史丢失）。
+    """
     import yaml
 
     out = Path(root) / RUNS_DIR
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{domain}.yaml"
+    existing = load_runs(root, domain)
+    merged_nodes = merge_run_nodes(existing, nodes)
     document = {
         "apiVersion": "kb/v1",
         "kind": "NodeList",
         "metadata": {"domain": domain, "scope": "runs"},
-        "nodes": nodes,
+        "nodes": merged_nodes,
     }
     path.write_text(
         "# 执行记录（由 kb run 生成，不参与资产本体）\n"
         + yaml.safe_dump(document, sort_keys=False, allow_unicode=True, width=200),
         encoding="utf-8",
     )
-    if edges:
-        edge_path = out / f"{domain}.edges.yaml"
+    edge_path = out / f"{domain}.edges.yaml"
+    merged_edges = merge_edges(_existing_run_edges(edge_path), list(edges or []))
+    if merged_edges:
         edge_document = {
             "apiVersion": "kb/v1",
             "kind": "EdgeList",
             "metadata": {"domain": domain, "scope": "runs"},
-            "edges": edges,
+            "edges": merged_edges,
         }
         edge_path.write_text(
             "# 执行记录的边（RAN_AS）\n"
@@ -475,6 +494,102 @@ def write_runs(root: Path, domain: str, nodes: list[dict], edges: list[dict]) ->
             encoding="utf-8",
         )
     return path
+
+
+# ---------------------------------------------------------------------------
+# R5：运行历史（读 / 合并 / 对比）
+# ---------------------------------------------------------------------------
+def load_runs(root: Path, domain: str | None = None) -> list[dict]:
+    """读取 spec/runs/*.yaml 里的 RUN 节点（按 started_at 升序）。
+
+    只读、不改写；文件不存在返回空列表（首次运行是正常状态，不是错误）。
+    """
+    import yaml
+
+    runs_dir = Path(root) / RUNS_DIR
+    if not runs_dir.is_dir():
+        return []
+    pattern = f"{domain}.yaml" if domain else "*.yaml"
+    found: list[dict] = []
+    for path in sorted(runs_dir.glob(pattern)):
+        if path.name.endswith(".edges.yaml"):
+            continue
+        try:
+            data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError):
+            continue
+        for node in data.get("nodes") or []:
+            if isinstance(node, dict) and node.get("type") == "run":
+                found.append(node)
+    found.sort(key=lambda n: (str((n.get("props") or {}).get("started_at") or ""), str(n.get("id"))))
+    return found
+
+
+def merge_run_nodes(existing: list[dict], new_nodes: list[dict]) -> list[dict]:
+    """按 id 合并：同 ID 覆盖（重跑同 run_id），其余保留。结果按 started_at 排序。"""
+    merged: dict[str, dict] = {str(n.get("id")): n for n in existing}
+    for node in new_nodes:
+        merged[str(node.get("id"))] = node
+    out = list(merged.values())
+    out.sort(key=lambda n: (str((n.get("props") or {}).get("started_at") or ""), str(n.get("id"))))
+    return out
+
+
+def merge_edges(existing: list[dict], new_edges: list[dict]) -> list[dict]:
+    """按 (from,predicate,to) 去重合并。"""
+    key = lambda e: (e.get("from"), e.get("predicate"), e.get("to"))
+    merged: dict[tuple, dict] = {key(e): e for e in existing}
+    for edge in new_edges:
+        merged[key(edge)] = edge
+    return [merged[k] for k in sorted(merged, key=lambda k: (str(k[0]), str(k[1]), str(k[2])))]
+
+
+def summarize_runs(runs: Iterable[dict]) -> dict:
+    """按 result 汇总（四态计数）。"""
+    counts = {PASS: 0, FAIL: 0, ERROR: 0, SKIP: 0}
+    for node in runs:
+        result = str((node.get("props") or {}).get("result") or ERROR)
+        counts[result] = counts.get(result, 0) + 1
+    return counts
+
+
+def render_run_line(node: dict) -> str:
+    """供 `kb run --list` 输出的一行摘要（人读，也便于 diff）。"""
+    props = node.get("props") or {}
+    return (
+        f"{node.get('id')}	"
+        f"{props.get('started_at')}	"
+        f"{props.get('result')}	"
+        f"{(props.get('duration_ms') or 0)}ms	"
+        f"env={props.get('env') or '-'}"
+    )
+
+
+def diff_runs(previous: dict, current: dict) -> dict:
+    """对比两次运行：结果变化与四态计数变化（用于连续两次可 diff）。"""
+    pprops = previous.get("props") or {}
+    cprops = current.get("props") or {}
+
+    def _counts(props):
+        raw = props.get("counts") or {}
+        return {k: int(raw.get(k) or 0) for k in (PASS, FAIL, ERROR, SKIP)}
+
+    before = _counts(pprops)
+    after = _counts(cprops)
+    return {
+        "previous": previous.get("id"),
+        "current": current.get("id"),
+        "result": {
+            "before": pprops.get("result"),
+            "after": cprops.get("result"),
+            "changed": pprops.get("result") != cprops.get("result"),
+        },
+        "counts": {
+            key: {"before": before[key], "after": after[key], "delta": after[key] - before[key]}
+            for key in (PASS, FAIL, ERROR, SKIP)
+        },
+        "unstable": pprops.get("result") != cprops.get("result"),
+    }
 
 
 def render_failure_report(results: Iterable[OracleResult]) -> str:

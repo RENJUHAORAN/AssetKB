@@ -492,6 +492,63 @@ def _scripts_touching(root: Path, changed: set[str]) -> set[str]:
     return hits
 
 
+def _cmd_run_history(args, root: Path) -> int:
+    """kb run --list / --diff：只读运行历史，不执行任何脚本。"""
+    from kb.runner import diff_runs, load_runs, render_run_line, summarize_runs
+
+    domain = args.domain
+    runs = load_runs(root, domain)
+    if not runs:
+        print(f"[run] 没有运行记录（{root}/spec/runs/）", file=sys.stderr)
+        if args.history_format == "json":
+            print(json.dumps({"command": "run", "runs": [], "counts": {}}, ensure_ascii=False, indent=2))
+        return EXIT_OK
+
+    if getattr(args, "diff_runs", False):
+        if len(runs) < 2:
+            print("[run] 至少需要 2 次运行记录才能对比", file=sys.stderr)
+            return EXIT_USAGE
+        delta = diff_runs(runs[-2], runs[-1])
+        delta["counts"].update({"summary": summarize_runs(runs)})
+        if args.history_format == "json":
+            print(json.dumps(delta, ensure_ascii=False, indent=2))
+        else:
+            print(f"对比 {delta['previous']} -> {delta['current']}")
+            print(f"  结果: {delta['result']['before']} -> {delta['result']['after']}"
+                  + ("  ⚠ 不稳定" if delta["unstable"] else ""))
+            for key, item in delta["counts"].items():
+                if key == "summary":
+                    continue
+                if item["before"] or item["after"]:
+                    print(f"  {key:6s} {item['before']} -> {item['after']}  ({item['delta']:+d})")
+        return EXIT_OK
+
+    counts = summarize_runs(runs)
+    if args.history_format == "json":
+        print(json.dumps(
+            {
+                "command": "run",
+                "count": len(runs),
+                "counts": counts,
+                "runs": [
+                    {
+                        "id": n.get("id"),
+                        "result": (n.get("props") or {}).get("result"),
+                        "started_at": (n.get("props") or {}).get("started_at"),
+                        "duration_ms": (n.get("props") or {}).get("duration_ms"),
+                    }
+                    for n in runs
+                ],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ))
+    else:
+        print(f"共 {len(runs)} 次运行  " + "  ".join(f"{k}={v}" for k, v in counts.items() if v))
+        for node in runs:
+            print(render_run_line(node))
+    return EXIT_OK
+
 def cmd_run(args) -> int:
     from kb.runner import (
         EXIT_OK,
@@ -510,6 +567,11 @@ def cmd_run(args) -> int:
     )
 
     root = _root(args)
+
+    # R5：运行历史（不执行，只读）
+    if getattr(args, "list_runs", False) or getattr(args, "diff_runs", False):
+        return _cmd_run_history(args, root)
+
     spec = load_spec(root)
     case_ids, event_ids = _select_args(args)
     if not case_ids and not event_ids:
@@ -752,6 +814,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--timeout", type=int, default=300)
     p_run.add_argument("--dry-run", action="store_true", help="只选不跑")
     p_run.add_argument("--no-write", action="store_true", help="不写 spec/runs/")
+    p_run.add_argument("--list", dest="list_runs", action="store_true", help="列出运行历史（不执行）")
+    p_run.add_argument("--diff", dest="diff_runs", action="store_true", help="对比最近两次运行（不执行）")
+    p_run.add_argument("--history-format", dest="history_format", choices=["text", "json"], default="text", help="历史输出格式（--list/--diff）")
     p_run.set_defaults(func=cmd_run)
 
     p_imp = sub.add_parser("impact", help="变更影响面")

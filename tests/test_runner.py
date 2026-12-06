@@ -773,3 +773,103 @@ def test_r4_changed_script_file_maps_to_its_case(tmp_path, monkeypatch):
     assert code == 0, err
     assert "CASE-ORDER-A" in out
     assert "CASE-ORDER-B" not in out
+
+
+# ---------------------------------------------------------------------------
+# 12. R5：运行历史（-list / -diff / 追加合并）
+# ---------------------------------------------------------------------------
+def _run_once(repo, monkeypatch, run_id: str, body: str = "def test_ok():\n    assert True\n"):
+    # e2e 夹具的 script 路径是 demo_test.py（不是 test_a.py），写错文件会 collect 到 0 个测试 -> skip
+    (repo / "demo_test.py").write_text(body, encoding="utf-8")
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--case", "CASE-ORDER-E2E", "--no-timestamp", "--run-id", run_id],
+        monkeypatch,
+    )
+    return code, out, err
+
+
+def test_r5_history_appends_not_overwrites(tmp_path, monkeypatch):
+    """连续两次运行，第一条记录不能被抹掉（原实现整文件重写）。"""
+    repo = _make_e2e_repo(tmp_path / "r5", "def test_ok():\n    assert 1 == 1\n")
+    _run_once(repo, monkeypatch, "RUN-ORDER-T20261206-001")
+    _run_once(repo, monkeypatch, "RUN-ORDER-T20261206-002")
+
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--list", "--history-format", "json"], monkeypatch
+    )
+    assert code == 0, err
+    import json as _json
+
+    data = _json.loads(out)
+    assert data["count"] == 2, f"历史被覆盖，只剩 {data['count']} 条"
+    ids = [r["id"] for r in data["runs"]]
+    assert "RUN-ORDER-T20261206-001" in ids and "RUN-ORDER-T20261206-002" in ids
+
+
+def test_r5_history_ran_as_edges_also_merged(tmp_path, monkeypatch):
+    repo = _make_e2e_repo(tmp_path / "r5", "def test_ok():\n    assert 1 == 1\n")
+    _run_once(repo, monkeypatch, "RUN-ORDER-T20261206-001")
+    _run_once(repo, monkeypatch, "RUN-ORDER-T20261206-002")
+
+    import yaml
+
+    edges = yaml.safe_load((repo / "spec" / "runs" / "order.edges.yaml").read_text(encoding="utf-8"))
+    run_ids = {e["from"] for e in edges["edges"]}
+    assert len(run_ids) == 2, f"RAN_AS 边未合并：{run_ids}"
+
+
+def test_r5_list_empty_is_ok(tmp_path, monkeypatch):
+    repo = _make_e2e_repo(tmp_path / "r5", "def test_ok():\n    assert 1 == 1\n")
+    code, out, err = _run_cli(["run", "--root", str(repo), "--list"], monkeypatch)
+    assert code == 0
+    assert "没有运行记录" in err
+
+
+def test_r5_diff_requires_two_runs(tmp_path, monkeypatch):
+    repo = _make_e2e_repo(tmp_path / "r5", "def test_ok():\n    assert 1 == 1\n")
+    _run_once(repo, monkeypatch, "RUN-ORDER-T20261206-001")
+    code, out, err = _run_cli(["run", "--root", str(repo), "--diff"], monkeypatch)
+    assert code == 2, "少于两次运行应为用法错"
+    assert "至少需要 2 次" in err
+
+
+def test_r5_diff_detects_result_flip(tmp_path, monkeypatch):
+    """pass -> fail 必须被 diff 标为不稳定。"""
+    repo = _make_e2e_repo(tmp_path / "r5", "def test_ok():\n    assert 1 == 1\n")
+    _run_once(repo, monkeypatch, "RUN-ORDER-T20261206-001", "def test_ok():\n    assert True\n")
+    _run_once(repo, monkeypatch, "RUN-ORDER-T20261206-002", "def test_ok():\n    assert 1 == 2\n")
+
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--diff", "--history-format", "json"], monkeypatch
+    )
+    assert code == 0, err
+    import json as _json
+
+    data = _json.loads(out)
+    assert data["result"]["before"] == "pass"
+    assert data["result"]["after"] == "fail"
+    assert data["unstable"] is True
+    assert data["counts"]["fail"]["delta"] == 2
+
+
+def test_r5_diff_text_output_shape(tmp_path, monkeypatch):
+    repo = _make_e2e_repo(tmp_path / "r5", "def test_ok():\n    assert 1 == 1\n")
+    _run_once(repo, monkeypatch, "RUN-ORDER-T20261206-001")
+    _run_once(repo, monkeypatch, "RUN-ORDER-T20261206-002")
+    code, out, err = _run_cli(["run", "--root", str(repo), "--diff"], monkeypatch)
+    assert code == 0, err
+    assert "对比" in out and "结果:" in out
+
+
+def test_r5_rerun_same_id_overwrites(tmp_path, monkeypatch):
+    """同 run_id 重跑应覆盖而不是新增（幂等）。"""
+    repo = _make_e2e_repo(tmp_path / "r5", "def test_ok():\n    assert 1 == 1\n")
+    _run_once(repo, monkeypatch, "RUN-ORDER-T20261206-001")
+    _run_once(repo, monkeypatch, "RUN-ORDER-T20261206-001")
+
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--list", "--history-format", "json"], monkeypatch
+    )
+    import json as _json
+
+    assert _json.loads(out)["count"] == 1
