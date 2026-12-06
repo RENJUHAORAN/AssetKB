@@ -1,0 +1,34 @@
+Subject: [PR-02] /books 图书管理：筛选控件 + 行内操作
+
+- P1 两条（keyword/category）按方案 A：仅加 testid，不改 DOM 结构
+- 影响文件 1 个，共 4 处改动
+
+diff --git a/frontend/src/views/BooksView.vue b/frontend/src/views/BooksView.vue
+--- a/frontend/src/views/BooksView.vue
++++ b/frontend/src/views/BooksView.vue
+@@ -5,12 +5,13 @@
+         <div class="toolbar-filters">
+           <input
+             v-model="filters.keyword"
++            data-testid="books-filters-keyword"
+             class="input"
+             type="search"
+             placeholder="搜索书名 / 作者 / ISBN"
+             @keyup.enter="applyFilters"
+           />
+-          <select v-model="filters.category" class="input" @change="applyFilters">
++          <select v-model="filters.category" class="input" data-testid="books-filters-category" @change="applyFilters">
+             <option value="">全部分类</option>
+             <option v-for="category in BOOK_CATEGORY_OPTIONS" :key="category.value" :value="category.value">
+               {{ category.label }}
+@@ -51,8 +52,8 @@
+                 </span>
+               </td>
+               <td class="align-right cell-actions">
+-                <button type="button" class="btn btn-sm btn-ghost" @click="openEdit(book)">编辑</button>
+-                <button type="button" class="btn btn-sm btn-danger-ghost" @click="removeBook(book)">删除</button>
++                <button type="button" class="btn btn-sm btn-ghost" data-testid="books-row-edit" @click="openEdit(book)">编辑</button>
++                <button type="button" class="btn btn-sm btn-danger-ghost" data-testid="books-row-delete" @click="removeBook(book)">删除</button>
+               </td>
+             </tr>
+           </tbody>

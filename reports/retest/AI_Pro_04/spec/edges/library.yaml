@@ -1,0 +1,159 @@
+# 由 kb build 自动生成，请勿手工修改；人工校准写在 overrides/ 下。
+apiVersion: kb/v1
+kind: EdgeList
+metadata:
+  domain: library
+edges:
+- from: API-LIBRARY-DELETE-API-BOOKS-ID
+  to: EV-LIBRARY-DELETE-API-BOOKS-ID
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/BookController.java
+      line: 59
+      commit: '0000000'
+      snippet_hash: sha256:cb3e0f43482c882bf4e06b98976e4c5acf5b92d44a1e69dfcb11bc1df3d0685b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T09:28:15Z'
+- from: API-LIBRARY-DELETE-API-MEMBERS-ID
+  to: EV-LIBRARY-DELETE-API-MEMBERS-ID
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/MemberController.java
+      line: 69
+      commit: '0000000'
+      snippet_hash: sha256:cb3e0f43482c882bf4e06b98976e4c5acf5b92d44a1e69dfcb11bc1df3d0685b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T09:28:15Z'
+- from: API-LIBRARY-POST-API-BOOKS
+  to: EV-LIBRARY-POST-API-BOOKS
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/BookController.java
+      line: 47
+      commit: '0000000'
+      snippet_hash: sha256:ae1e50ed883c0b290ec2067d311c94a0ac769de627cde7dbb6535ae9beb2d63b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T09:28:15Z'
+- from: API-LIBRARY-POST-API-LOANS
+  to: EV-LIBRARY-POST-API-LOANS
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/LoanController.java
+      line: 39
+      commit: '0000000'
+      snippet_hash: sha256:ae1e50ed883c0b290ec2067d311c94a0ac769de627cde7dbb6535ae9beb2d63b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T09:28:15Z'
+- from: API-LIBRARY-POST-API-LOANS-ID-RENEW
+  to: EV-LIBRARY-POST-API-LOANS-ID-RENEW
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/LoanController.java
+      line: 51
+      commit: '0000000'
+      snippet_hash: sha256:b7214b312dc4f3a75334411bf34b18bff9d361b6c8c7482c8ce3dc766746b140
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T09:28:15Z'
+- from: API-LIBRARY-POST-API-LOANS-ID-RETURN
+  to: EV-LIBRARY-POST-API-LOANS-ID-RETURN
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/LoanController.java
+      line: 45
+      commit: '0000000'
+      snippet_hash: sha256:aa46fe914007576668ef17fad27fb2ae812220ccf6dc4c83b56de7b9d55eb0a5
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T09:28:15Z'
+- from: API-LIBRARY-POST-API-MEMBERS
+  to: EV-LIBRARY-POST-API-MEMBERS
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/MemberController.java
+      line: 57
+      commit: '0000000'
+      snippet_hash: sha256:ae1e50ed883c0b290ec2067d311c94a0ac769de627cde7dbb6535ae9beb2d63b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T09:28:15Z'
+- from: API-LIBRARY-PUT-API-BOOKS-ID
+  to: EV-LIBRARY-PUT-API-BOOKS-ID
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/BookController.java
+      line: 53
+      commit: '0000000'
+      snippet_hash: sha256:13443226c6b7cd775cd89a1d6e5f0ab4f49fb22b52a131c113f0709be3e62679
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T09:28:15Z'
+- from: API-LIBRARY-PUT-API-MEMBERS-ID
+  to: EV-LIBRARY-PUT-API-MEMBERS-ID
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/MemberController.java
+      line: 63
+      commit: '0000000'
+      snippet_hash: sha256:13443226c6b7cd775cd89a1d6e5f0ab4f49fb22b52a131c113f0709be3e62679
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T09:28:15Z'

@@ -1,0 +1,60 @@
+# 资产层知识库 · 放行策略
+# 配套 docs/kb-cli-contract.md §6
+policy_version: 1
+
+# ---------------------------------------------------------------------------
+# 阻断规则
+# ---------------------------------------------------------------------------
+fail_on:
+  - E001   # schema 不通过
+  - E002   # 证据缺失
+  - E003   # ID 非法/重复
+  - E004   # 悬空引用
+  - E005   # 边端点类型非法
+  - E006   # 与源码漂移
+  - E007   # 生命周期非法
+  - E008   # 争议信息不完整
+  - E010   # 跨域引用未声明
+  - E011   # 外部 ID 冲突
+
+# 临时放过（必须写原因 + 到期日，到期后自动恢复阻断）
+downgrade: []
+  # - code: E010
+  #   until: 2026-07-01
+  #   reason: "新域 onboarding，两个月内补齐归属边"
+
+# 完全忽略（仅允许 warning 码）
+ignore: []
+  # - code: W107
+  #   subject_glob: "TERM-*"
+
+# ---------------------------------------------------------------------------
+# 阈值（reconcile 与看板共用口径）
+# ---------------------------------------------------------------------------
+thresholds:
+  evidence_completeness: 0.95      # 有强证据的节点占比下限
+  low_confidence_ratio_max: 0.10   # 低置信节点占比上限
+  orphan_count_max: 0              # 孤儿节点上限
+  stale_days_max: 7                # 变更到资产更新的最长天数
+  unlinked_ratio_max: 0.20         # 需求/用例/脚本链路缺口上限
+  requirement_mapping_min: 0.60    # 需求 -> 用例映射率下限
+  locator_failure_rate_max: 0.05   # 定位器失效率上限
+
+# ---------------------------------------------------------------------------
+# 命令行为
+# ---------------------------------------------------------------------------
+reconcile:
+  write_deprecations: true         # 孤儿节点标 deprecated（不删除）
+  fail_on_threshold: false         # 对账是体检，默认只告警；要阻断改成 true
+  sample_window_days: 14           # 计算 locator 失效率的时间窗
+
+check:
+  drift:
+    require_snippet_hash: true
+    lenient_lines: false
+  review:
+    low_confidence_due_days: 7
+
+impact:
+  default_depth: 2
+  allow_cross_domain: false

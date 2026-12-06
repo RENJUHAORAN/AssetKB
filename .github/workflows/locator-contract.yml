@@ -1,0 +1,53 @@
+name: locator-contract
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # 门禁 2（核心）：P0 定位缺口数不可增长
+      # 首次上线时把当前 P0 数写进仓库变量 KB_MAX_P0，之后只准降不准升
+      - name: P0 缺口不增长
+        run: |
+          python -m kb probe \
+            --frontend "${KB_FRONTEND:-frontend/src}" \
+            --out reports/locator-gap.csv \
+            --max-p0 "${{ vars.KB_MAX_P0 || 10 }}"
+
+      # 门禁 1：testid 字面量总数不可回退
+      - name: testid 数量不回退
+        if: github.event_name == 'pull_request'
+        run: |
+          FRONTEND="${KB_FRONTEND:-frontend/src}"
+          before=$(git show "${{ github.event.pull_request.base.sha }}:$FRONTEND" 2>/dev/null \
+            | grep -ro 'data-testid="[^"]*"' | sort -u | wc -l || echo 0)
+          after=$(grep -ro 'data-testid="[^"]*"' "$FRONTEND" 2>/dev/null | sort -u | wc -l || echo 0)
+          echo "testid literal count: before=$before after=$after"
+          if [ "$after" -lt "$before" ]; then
+            echo "::error::testid 数量从 $before 降到 $after，不允许删减定位契约"
+            exit 1
+          fi
+
+      - name: Upload gap report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: locator-gap
+          path: reports/locator-gap.csv

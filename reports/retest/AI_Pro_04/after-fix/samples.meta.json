@@ -1,0 +1,37 @@
+{
+  "seed": 20260607,
+  "repo": "F:\\AI_Pro_04",
+  "generated_at": "2026-12-06",
+  "scope": {
+    "api_route": 16,
+    "ui_route": 4,
+    "dto_field": 12,
+    "state": 6,
+    "guard": 4,
+    "ui_call": 6,
+    "locator": 2
+  },
+  "extra_api_not_sampled": 0,
+  "counts": {
+    "api_route": 16,
+    "dto_field": 12,
+    "guard": 4,
+    "locator": 2,
+    "state": 6,
+    "ui_call": 6,
+    "ui_route": 4
+  },
+  "fact_counts": {
+    "spring": {
+      "guard": 25,
+      "http_route": 16,
+      "schema_def": 7,
+      "state_enum": 5
+    },
+    "vue": {
+      "ui_call": 16,
+      "ui_locator": 2,
+      "ui_route": 4
+    }
+  }
+}

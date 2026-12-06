@@ -1,0 +1,657 @@
+ledger_version: "1.0"
+
+# 建库踩坑台账（机读）。人读副本：docs/PITFALLS.md（两者条目必须一致）。
+# 约定：
+#   evidence  = <仓库内相对路径>:<行号>，或 external:<绝对路径>:<行号>
+#   counts_toward_precision=false 时必须给 proxy_metric（见 PITFALLS.md 口径表）
+
+entries:
+  # ---------------------------------------------------------------- 契约设计
+  - id: PF-001
+    stage: contract
+    category: contract_gap
+    title: 'YAML 隐式时间戳导致 schema 假失败'
+    symptom: >
+      `valid_from: 2026-03-01` 不加引号时，node schema 报 "'datetime.date' is not of type 'string'"，
+      但字段内容看起来完全正确。
+    root_cause: >
+      PyYAML 会把未加引号的 ISO 日期解析为 date 对象；JSON Schema 的 type/format 校验因此失败。
+      这是加载层的问题，不是数据的问题。
+    evidence:
+      - docs/kb-cli-contract.md:21
+      - schema/node.schema.json:53
+    impact: '出现"数据正确但校验不过"的假失败，开发者会去改 schema 而不是改写法。'
+    fix: '契约加入 P7（spec 必须是 JSON 兼容子集）；loader 用 yaml.compose 检测 timestamp tag 并报 E001，带行号。'
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: contract_corrections
+    advice:
+      short: 'spec 里的日期/时间一律加引号。'
+      long: '把"YAML 子集检查"做成 pre-commit 快路径，避免问题进 CI。'
+    links: [kb-cli-contract#P7, E001]
+
+  - id: PF-002
+    stage: contract
+    category: contract_gap
+    title: 'external_ids 用字典写法导致唯一性校验失效'
+    symptom: >
+      `jira: ORDER-1024` 的写法在 YAML 里是嵌套键，E011 的冲突检测匹配不到，
+      同一外部 ID 可以挂到两个节点上。
+    root_cause: >
+      YAML 把 `key: value` 解析为映射，外部系统名与 ID 被拆成两层；
+      schema 的 propertyNames 无法表达"复合键"。
+    evidence:
+      - schema/node.schema.json:81
+      - schema/registry.yaml:199
+    impact: '外部系统与资产的映射失真，缺陷/需求回流会挂错节点。'
+    fix: '改为数组 `[{system, key}]`，用 (system,key) 复合键做唯一性校验与 E011 判定。'
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: contract_corrections
+    advice:
+      short: '复合键一律用数组/对象，不要用"带冒号的键名"。'
+      long: '外部 ID 映射需要与 Jira/禅道做双向对账，纳入 reconcile。'
+    links: [E011]
+
+  - id: PF-003
+    stage: contract
+    category: contract_gap
+    title: 'ID 规范允许 -NN 但正则没实现'
+    symptom: '定位器 ID `LOC-ORDER-ORDERLIST-A11Y-1` 被判 E003，而 id_rules 文档明确允许 `[-NN]` 后缀。'
+    root_cause: >
+      文档写的是 `<SEMANTIC>[-NN]`，正则却是 `(-[A-Z][A-Z0-9]*)+`——每段必须以字母开头，
+      纯数字段不合法。描述性语法与可执行语法脱节。
+    evidence:
+      - schema/registry.yaml:192
+      - schema/node.schema.json:28
+    impact: '合法的同名多实例资产无法入库，只能靠无意义前缀区分。'
+    fix: '正则改为 `^[A-Z]{2,10}(-[A-Z][A-Z0-9]*)+(-[0-9]{1,3})?$`，node/edge/registry 三处同步。'
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: contract_corrections
+    advice:
+      short: '契约里出现"描述性语法"时，必须同时给出可执行正则。'
+      long: 'schema 与 registry 的正则应由同一常量生成，避免再次漂移。'
+    links: [E003]
+
+  - id: PF-004
+    stage: contract
+    category: contract_gap
+    title: '边主键唯一导致多条断言互相覆盖'
+    symptom: '同一事件上有两条不同状态迁移时，`GUARDS` 边只剩一条，`assert` 被后者覆盖。'
+    root_cause: '边主键定义为 `from|predicate|to`，无法表达"同一对端点、多条断言"。'
+    evidence:
+      - kb/model.py:18
+      - schema/edge.schema.json:1
+    impact: '状态守卫信息部分丢失，且丢失是静默的。'
+    fix: '接受为已知限制：多条断言应拆成多条 oracle 资产，而不是堆在 assert 上（契约已写明）。'
+    status: accepted
+    counts_toward_precision: false
+    proxy_metric: contract_corrections
+    advice:
+      short: '一个 assert 只表达一个条件；多条件拆 oracle。'
+      long: '若真实需求普遍，需给边加 ordinal，或把"守卫迁移"升为独立节点类型。'
+    links: [PF-020]
+
+  - id: PF-005
+    stage: contract
+    category: contract_gap
+    title: 'report schema 缺少 AFFECTED 码'
+    symptom: '`kb impact` 的输出过不了自己的 report.schema.json。'
+    root_cause: 'items[].code 的 pattern 只列了 E/W 码与 reconcile 分类，漏了 impact 的 AFFECTED。'
+    evidence:
+      - schema/report.schema.json:81
+    impact: '消费者校验失败，等于 impact 报告不可用。'
+    fix: 'pattern 增加 `AFFECTED`；契约文档 §7 已有示例。'
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: contract_corrections
+    advice:
+      short: '新增命令前先确认输出码在 pattern 白名单内。'
+      long: '让 CI 对所有命令的输出做 schema 校验（golden 测试）。'
+    links: [AFFECTED]
+
+  - id: PF-006
+    stage: contract
+    category: contract_gap
+    title: 'E002 把人工确认的用例判成证据不足'
+    symptom: '用例与 oracle 由人工评审确认、证据是 manual，却因"弱证据不得 high"报 E002。'
+    root_cause: '规则没有区分"系统型资产（必须有强证据）"与"人工权威型资产（人工确认即权威）"。'
+    evidence:
+      - kb/validate.py:27
+      - kb/validate.py:99
+    impact: '合法的用例资产无法入库，团队会直接 ignore 规则。'
+    fix: '增加 strong_required_types 白名单，E002 只对 api/event/page/locator 等生效。'
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: contract_corrections
+    advice:
+      short: '证据规则要按资产类型分档，不要一刀切。'
+      long: '每类资产给出"权威来源"定义，写进 registry 而不是代码。'
+    links: [E002]
+
+  - id: PF-007
+    stage: contract
+    category: contract_gap
+    title: '空域注册时 E010 误杀全部节点'
+    symptom: '仓库没有 DOM-* 节点时，所有节点都被报跨域违规。'
+    root_cause: '把"未配置域注册表"当成"域非法"，缺少"未配置即跳过"的语义。'
+    evidence:
+      - kb/validate.py:306
+    impact: '新仓库首次接入直接红，劝退使用者。'
+    fix: '仅当存在 DOM-* 节点时才启用域校验，否则跳过并记 degraded 说明。'
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: contract_corrections
+    advice:
+      short: '校验规则要区分"不满足"与"未配置"。'
+      long: '给每条规则定义 enabled_when 前置条件。'
+    links: [E010]
+
+  - id: PF-008
+    stage: contract
+    category: contract_gap
+    title: 'reconcile 改写 STALE 的 hash 会掩盖漂移'
+    symptom: '一旦对账自动更新 content_hash，漂移检测（E006）就再也报不出来。'
+    root_cause: '把"让报告变绿"当成目标，而不是"让问题可见"。'
+    evidence:
+      - kb/reconcile.py:25
+    impact: '知识库会静默腐烂，并失去唯一的漂移信号。'
+    fix: 'reconcile 只标 deprecated / 补 review，绝不改写 STALE 的 hash；内容更新只能走 kb build。'
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: contract_corrections
+    advice:
+      short: '对账只做标记，不做内容修复。'
+      long: '把"自动修复"与"检测"拆成两条命令，各自留审计记录。'
+    links: [E006]
+
+  - id: PF-009
+    stage: contract
+    category: contract_gap
+    title: '对账阈值默认阻断把体检变成门禁'
+    symptom: '每周 reconcile 因 orphan>0 让流水线变红，团队开始绕过。'
+    root_cause: 'fail_on_threshold 默认 true，与"对账是体检"的定位冲突。'
+    evidence:
+      - .kb/policy.yaml:48
+    impact: '告警疲劳，最终所有人忽略结果。'
+    fix: '默认 false，只在显式 --fail-on 或 policy 打开时阻断。'
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: contract_corrections
+    advice:
+      short: '体检类命令默认不阻断。'
+      long: '区分 gate（阻断）与 report（告警）两类命令，策略文件分别配置。'
+    links: [ORPHAN]
+
+  # ---------------------------------------------------------------- 适配器
+  - id: PF-010
+    stage: adapter
+    category: adapter_defect
+    title: '无参 @GetMapping 向后扫到下一个注解'
+    symptom: >
+      6 条接口路径变成中文注释，如 `GET /api/books/分页查询图书，支持关键字/分类过滤`。
+    root_cause: >
+      `_route_args` 对无参注解仍向后查找 `(`，撞上下一行 `@Operation(summary=...)` 的括号，
+      把 summary 字符串当成了路径。
+    evidence:
+      - kb/adapters/spring.py:50
+      - external:F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/BookController.java:31
+    impact: '真仓基线 16 条接口里 6 条错误、6 条漏抽（precision 与 recall 同时下降）。'
+    fix: '只接受与注解名之间仅含空白（至多 1 换行）的括号；无参注解视为空路径，由类级 prefix 决定。实测：真实仓 api 召回 10/16 -> 16/16，契约外错误 6 -> 0。'
+    status: fixed
+    counts_toward_precision: true
+    proxy_metric: null
+    advice:
+      short: '解析注解先判定"有没有参数"，再解析参数。'
+      long: '适配器加"注解参数边界"单测：无参/单行/多行三种形态各一条。'
+    links: [D0, API-X01, API-X02]
+
+  - id: PF-011
+    stage: adapter
+    category: adapter_defect
+    title: '前端调用扫描被关在 .vue 分支内'
+    symptom: '`ui_call` 恒为 0、`CALLS` 边为 0，即使 `src/api/*.js` 里明确有 `http.get(''/loans'')`。'
+    root_cause: '调用与定位器的提取写在 `if path.suffix != ".vue": continue` 之后，.js/.ts 从未进入该分支。'
+    evidence:
+      - kb/adapters/vue.py:114
+    impact: '整个前端调用维度不可用（真仓 16 条调用全丢）。'
+    fix: '调用与定位器提取拆开：.vue 走模板，.js/.ts/.vue 全部走调用提取；用 import 图把 api 模块回填到引用它的页面。实测：真实仓前端调用 0/16 -> 16/16。'
+    status: fixed
+    counts_toward_precision: true
+    proxy_metric: null
+    advice:
+      short: '文件类型过滤要写在"只属于该类型"的逻辑内，不要包住整段循环。'
+      long: '适配器用"按扩展名分派"的显式路由，避免一个 continue 带走半边功能。'
+    links: [D1]
+
+  - id: PF-012
+    stage: adapter
+    category: adapter_defect
+    title: '状态迁移只认带守卫的写法'
+    symptom: '真实仓状态迁移抽出 0 条，但代码里明确有 `loan.setStatus(LoanStatus.BORROWED)`。'
+    root_cause: >
+      规则只匹配 `if (getStatus()==X) { setStatus(Y) }`，而真实代码多为裸 setStatus
+      （状态由业务方法语义决定）。
+    evidence:
+      - kb/adapters/spring.py:38
+      - external:F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java:92
+    impact: 'state recall 归零，`GUARDS` 边缺失，改 Service 的影响面为 0。'
+    fix: '迁移规则 v3：同一方法内 getStatus()==X 守卫，且必须与 setStatus(Y) 作用于**同一变量**才算 (X,Y) high；裸 setStatus -> (*,Y) medium；源状态为 * 的迁移不再产出 guard（PF-030）。实测：真实仓迁移 0 -> 4 条，假 guard 25 -> 0。'
+    status: fixed
+    counts_toward_precision: true
+    proxy_metric: null
+    advice:
+      short: '抽取规则要按"真实代码风格"取样，而不是按教科书写法。'
+      long: '每引入一条规则，先在 ≥3 个真实仓上统计命中率，再决定是否默认开启。'
+    links: [D2]
+
+  - id: PF-013
+    stage: adapter
+    category: adapter_defect
+    title: '定位器找不到页面时被静默丢弃'
+    symptom: '2 条组件级 aria-label 生成了 locator 节点，但 `LOCATES` 边为 0，degraded 里没有任何提示。'
+    root_cause: '无 route 上下文时只把 confidence 降为 low，没有把"无法归属"作为可观测事实上报。'
+    evidence:
+      - kb/adapters/vue.py:177
+    impact: '看板显示"有定位器产出"，实际不可执行，属于假绿。'
+    fix: '无法归属页面的定位器不再静默：写入 degraded（含组件名与条数）。实测：2 条 locator 全部可见。'
+    status: fixed
+    counts_toward_precision: true
+    proxy_metric: null
+    advice:
+      short: '降级要显式，不要用低置信度当静音开关。'
+      long: '把 degraded 纳入验收指标（degraded_count 必须可解释）。'
+    links: [D3]
+
+  - id: PF-014
+    stage: adapter
+    category: env_issue
+    title: '扫描 node_modules/dist 并命中同名目录'
+    symptom: >
+      `node_modules/decimal.js` 读取报 Permission denied——因为 decimal.js 是一个目录；
+      同时 dist 里的构建产物会被当源码扫描。
+    root_cause: '`rglob("*.js")` 未排除依赖/产物目录，且 glob 会匹配目录名。'
+    evidence:
+      - kb/adapters/vue.py:76
+    impact: '崩溃式降级 + 结果污染（同一调用出现多份）。'
+    fix: '统一 iter_sources()：排除 node_modules/dist/build/target/.git/.venv 等目录，且只接受真实文件（跳过名为 xxx.js 的目录）。实测：崩溃式 degraded 1 -> 0。'
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: degraded_sources
+    advice:
+      short: '任何 rglob 都要配一份 ignore 列表。'
+      long: '把忽略规则放进适配器元数据，审计时能看到"排除了什么"。'
+    links: [D4]
+
+  - id: PF-015
+    stage: adapter
+    category: modeling_gap
+    title: '错误码枚举被建模成状态机'
+    symptom: '`ErrorCode` 生成 ST- 节点，与 LoanStatus 同级。'
+    root_cause: '枚举识别只看 `enum` 关键字，不区分"状态机枚举"与"常量枚举"（错误码/分类/等级）。'
+    evidence:
+      - kb/adapters/spring.py:25
+      - external:F:/AI_Pro_04/backend/src/main/java/com/example/library/common/ErrorCode.java:11
+    impact: 'state 精度受影响，图里出现无意义的"状态"。'
+    fix: '接受为已知限制：靠人工判定，不为单个仓加特例规则。'
+    status: accepted
+    counts_toward_precision: false
+    proxy_metric: manual_adjudication
+    advice:
+      short: '状态机枚举应满足"被 setStatus/getStatus 使用"或命名含 Status/State。'
+      long: '若要自动收敛，需引入"枚举用途"推断（赋值点 + 字段类型），并接受一定误判。'
+    links: [D5]
+
+  - id: PF-016
+    stage: adapter
+    category: adapter_defect
+    title: '注释文本经错误路径污染节点 ID'
+    symptom: '节点 ID 出现 `API-LIBRARY-GET-API-LOANS-STATUS-BORROWED-RETURNED-OVERDUE`。'
+    root_cause: >
+      路径错误（PF-010）后，sanitize 只做字符替换，未做路径合法性校验，
+      错误语义一路进入标识。
+    evidence:
+      - kb/synth.py:43
+      - reports/retest/AI_Pro_04/FINDINGS.md:30
+    impact: '错误会固化进 ID，后续修正会产生新 ID 与大量 churn。'
+    fix: '待修（随 PF-010）：合成器校验 api path 必须 `/` 开头、不含空格与非 ASCII，不合法直接拒收并记 degraded。'
+    status: open
+    counts_toward_precision: true
+    proxy_metric: null
+    advice:
+      short: '合成前先做"值域校验"，别让脏值进入 ID。'
+      long: 'ID 生成应是"纯函数 + 前置断言"，断言失败必须可见。'
+    links: [D0, D6]
+
+  - id: PF-017
+    stage: adapter
+    category: adapter_defect
+    title: '迁移证据只挂在枚举文件上'
+    symptom: '修好迁移抽取后，改 Service 的 impact 仍为 0，只有改枚举文件才命中。'
+    root_cause: '迁移事实只有一条 evidence（枚举声明行），没有把发现迁移的那一行（Service 里）作为证据。'
+    evidence:
+      - kb/adapters/spring.py:475
+    impact: '影响面分析对最常见的改动位置失效。'
+    fix: '已修：把迁移所在方法行作为额外 evidence 合并进 state_enum 事实，并按调用图回连事件。'
+    status: fixed
+    counts_toward_precision: true
+    proxy_metric: null
+    advice:
+      short: '证据要记在"最可能被改的那一行"。'
+      long: '每条资产定义"漂移敏感行"，纳入 E006 覆盖。'
+    links: [GUARDS]
+
+  - id: PF-018
+    stage: adapter
+    category: adapter_defect
+    title: '合成器忽略 subject_hint 导致 UNNAMED'
+    symptom: '出现 `LOC-ORDER-UNNAMED`，并因节点缺失报 E004 悬空边。'
+    root_cause: '`_fact_node_id` 用 props 推导 seed，忽略了适配器显式给出的 `subject_hint.id_seed`。'
+    evidence:
+      - kb/synth.py:376
+    impact: '资产 ID 与事实脱节，边指向不存在的节点。'
+    fix: '已修：优先使用 subject_hint.id_seed，props 推导仅作兜底。'
+    status: fixed
+    counts_toward_precision: true
+    proxy_metric: null
+    advice:
+      short: '合成器以适配器的显式声明为准，推导只是兜底。'
+      long: '给合成器加"seed 来源"日志，便于排查同名冲突。'
+    links: [E004]
+
+  - id: PF-019
+    stage: adapter
+    category: adapter_defect
+    title: 'snippet_hash 用相对路径计算导致全量 W106'
+    symptom: '所有代码证据都报 W106（缺 snippet_hash），漂移不可验证。'
+    root_cause: '`code_evidence` 把展示用相对路径同时用于读文件，cwd 不同就读不到，hash 静默为 None。'
+    evidence:
+      - kb/adapters/base.py:53
+    impact: 'E006 全程失效，等于没有漂移检测。'
+    fix: '已修：展示路径与读取路径分离（abs_path 参数）。'
+    status: fixed
+    counts_toward_precision: true
+    proxy_metric: null
+    advice:
+      short: '"展示路径"与"IO 路径"永远分开。'
+      long: '证据结构里显式区分 display_path / resolved_path。'
+    links: [E006, W106]
+
+  # ---------------------------------------------------------------- 建模
+  - id: PF-020
+    stage: modeling
+    category: modeling_gap
+    title: '没有 oracle 的用例等于空转'
+    symptom: '用例抽取完成、覆盖率好看，但执行后无法判定对错，回归价值为零。'
+    root_cause: '用例资产只描述"做什么"，判定规则（断言/快照/契约校验）没有作为一等资产建模。'
+    evidence:
+      - spec/nodes/order.yaml:134
+      - schema/registry.yaml:112
+    impact: '覆盖率虚高，团队误以为风险已覆盖。'
+    fix: '接受：ORAC- 作为独立资产类型 + ASSERTS 边；报告需同时给出"有用例"与"有判定"两个覆盖率。'
+    status: accepted
+    counts_toward_precision: false
+    proxy_metric: scope_exclusion
+    advice:
+      short: '覆盖率必须分两列：用例覆盖 / 判定覆盖。'
+      long: '把 oracle 缺失计入质量债，按域排队补齐。'
+    links: [E002]
+
+  - id: PF-021
+    stage: modeling
+    category: modeling_gap
+    title: '数据管道仓里事件语义不成立'
+    symptom: '给每个 SQL 任务编一个 EV- 节点，图很漂亮但没人用。'
+    root_cause: '模型主干假设"角色发起业务事件"，而数据/算法仓的主干是 pipeline → dataset → contract。'
+    evidence:
+      - schema/registry.yaml:155
+    impact: '硬套会产出大量无意义资产，稀释知识库可信度。'
+    fix: '接受：这类仓按能力矩阵降级接入，只做接口/契约级资产，或扩展 pipeline 类型。'
+    status: accepted
+    counts_toward_precision: false
+    proxy_metric: scope_exclusion
+    advice:
+      short: '接入前先问"这个仓有没有事件语义"。'
+      long: 'registry 支持项目级扩展（pipeline/dataset），但需评审。'
+    links: [PF-025]
+
+  - id: PF-022
+    stage: modeling
+    category: modeling_gap
+    title: '跨域引用缺少归属边导致 E010'
+    symptom: '两个域之间有一条 TRIGGERS 边，报"跨域引用未声明 BELONGS_TO"。'
+    root_cause: '跨域关系需要显式归属（谁属于谁），模型只给了边没给归属。'
+    evidence:
+      - schema/registry.yaml:167
+      - kb/validate.py:306
+    impact: '多域仓库接入时大量误报，或被迫关闭规则。'
+    fix: '接受：以 BELONGS_TO 表达归属；E010 仅在域注册表存在时启用（见 PF-007）。'
+    status: accepted
+    counts_toward_precision: false
+    proxy_metric: scope_exclusion
+    advice:
+      short: '跨域先建归属，再建交互。'
+      long: '多域场景需要 workspace 层统一管理中台域。'
+    links: [E010]
+
+# ---------------------------------------------------------------- 组织/流程
+  - id: PF-023
+    stage: process
+    category: convention_gap
+    title: '前端无 testid，定位契约整体缺失'
+    symptom: >
+      `views/*.vue` 全是 `class="btn btn-primary"`，没有 `data-testid`、没有 `ref`，定位器产出为 0。
+    root_cause: '团队没有"可测试性契约"约定，选择器只能依赖样式类名，改样式即失效。'
+    evidence:
+      - external:F:/AI_Pro_04/frontend/src/views/MembersView.vue:51
+    impact: '前端资产可达上限为 0。这是组织问题，**不计入适配器精度**，单列 coverage_ceiling。'
+    fix: '已产出清单驱动：kb probe --frontend <src> 输出 locator-gap.csv（含 P0/P1/P2 与建议 testid），并上 CI 门禁 2（P0 数不增长）。AI_Pro_04 实测：47 个候选元素中 33 个已可用 getByRole/getByLabel 定位，真实缺口仅 14 个（P0 10 / P1 4）。'
+    status: in_progress
+    counts_toward_precision: false
+    proxy_metric: coverage_ceiling
+    advice:
+      short: '先补 20 个高频 testid，再谈 UI 自动化。'
+      long: '把"可测试性"写进前端 PR 检查项（缺 testid 的新增交互不予合入）。'
+    links: [coverage_ceiling, D1]
+
+  - id: PF-024
+    stage: process
+    category: convention_gap
+    title: '前端调用集中封装，页面归属需 import 图'
+    symptom: '视图里没有 axios，调用全在 `src/api/*.js`；即使扫到调用也无法归属页面。'
+    root_cause: '团队用 api 层统一封装（好实践），但适配器假设"调用写在视图里"。'
+    evidence:
+      - external:F:/AI_Pro_04/frontend/src/api/loans.js:4
+    impact: 'CALLS 边缺失，页面与接口的链路断开。'
+    fix: '待修（PF-011 之后）：建"api 模块 → import 它的 view/组件"静态引用图，回填 page_route。'
+    status: open
+    counts_toward_precision: false
+    proxy_metric: coverage_ceiling
+    advice:
+      short: '调用归属要靠 import 图，不要靠目录猜。'
+      long: '前端约定"api 模块按域命名"，可显著提高归属准确率。'
+    links: [D2, PF-011]
+
+  - id: PF-025
+    stage: ops
+    category: convention_gap
+    title: '无静态 OpenAPI，契约获取依赖运行时'
+    symptom: '仓里只有 springdoc，没有提交 openapi.json；接口契约只能启动应用后从 /v3/api-docs 拉。'
+    root_cause: '契约被当作"运行时产物"，而不是"入库资产"。'
+    evidence:
+      - external:F:/AI_Pro_04/backend/pom.xml:47
+    impact: '无法在 CI 里离线做契约校验；知识库依赖"能跑起来"。'
+    fix: '接受：本期走静态源码抽取；建议把 /v3/api-docs 产物在发布流水线落盘并入库。'
+    status: accepted
+    counts_toward_precision: false
+    proxy_metric: coverage_ceiling
+    advice:
+      short: '发布时导出 openapi.json 并提交，作为契约基线。'
+      long: '契约文件纳入版本控制后，可直接驱动 kb build 与契约测试。'
+    links: [coverage_ceiling]
+
+  - id: PF-026
+    stage: process
+    category: doc_defect
+    title: '文档标题带中文注解，金标准解析需归一化'
+    symptom: '`### POST /api/loans（借书）` 被解析成路径 `/api/loans（借书）`，金标准与代码对不上。'
+    root_cause: '金标准解析按"标题行剩余部分"取路径，未限制合法路径字符集。'
+    evidence:
+      - external:F:/AI_Pro_04/docs/API.md:255
+    impact: '3 条接口被误判为漏抽（假 FN）。'
+    fix: '已修：路径只取 `[A-Za-z0-9_{}/.-]` 字符集。'
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: doc_drift_count
+    advice:
+      short: '解析文档时先定义"值域"，再取子串。'
+      long: '文档模板化（固定标题格式），可免去归一化逻辑。'
+    links: [D4]
+
+  - id: PF-027
+    stage: process
+    category: doc_defect
+    title: '金标准与适配器同源会低估误差'
+    symptom: '若金标准复用适配器的解析函数，两边同错同对，recall 恒为 1。'
+    root_cause: '度量实现与被测实现共享代码路径，误差相关。'
+    evidence:
+      - tools/retest.py:1
+    impact: '复测结论不可信，属于"自证清白"。'
+    fix: '已修：金标准用独立实现（行扫描 + 不同正则），并在台账记录该约束。'
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: measurement_bias
+    advice:
+      short: '金标准必须是独立实现，哪怕更笨。'
+      long: '关键指标建议双实现交叉验证，差异条目进人工仲裁。'
+    links: [D5]
+
+  - id: PF-028
+    stage: process
+    category: doc_defect
+    title: '抽样表 evidence 行号偏移，人工对账会被带偏'
+    symptom: >
+      samples.csv 里 10 条 DTO 字段的证据行指向字段上方 1~3 行的注解或空行，
+      其中 4 条直接越界（BookRequest.java:78，文件只有 49 行）；
+      STATE-TRANS / GUARD 条目只有文件名、没有行号。人工对账时 11 条被迫填 UNKNOWN。
+    root_cause: >
+      金标准解析用“开括号基准行 + body 相对行号”，但 body 从 `{` 之后开始，
+      换行后 splitlines() 第 1 行已是下一行，基准被重复计算导致整体 +3 行；
+      另有一批样本生成时未附带行号。
+    evidence:
+      - tools/retest.py:143
+      - tests/test_evidence_quality.py:47
+    impact: >
+      11/50 条无法判定（UNKNOWN 22%），直接削弱基线可信度；
+      更糟的是人工可能据此把正确预测误判为 FP。
+    fix: >
+      改为“字符偏移一次换算行号”（text[:offset].count(NEWLINE) + 1）；
+      新增 tests/test_evidence_quality.py 强制 evidence 可定位、行号不越界、行内容与样本种类相符。
+      实测：修正后 DTO 10/10 行号命中字段声明行，且抽取值与源码类型完全一致。
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: measurement_bias
+    advice:
+      short: '证据行号由脚本生成并由脚本校验，禁止手写。'
+      long: '把“证据可定位 + 行内容匹配”作为抽样生成的验收门禁，不匹配即构建失败。'
+    links: [D4, measurement_bias]
+
+  - id: PF-029
+    stage: adapter
+    category: adapter_defect
+    title: '测试代码被当成生产代码建模'
+    symptom: >
+      LoanServiceTest 里的 setStatus 被算进状态迁移与 guard，产出 5 条只在测试里成立的资产；
+      排除测试目录时又因用绝对路径判断，把项目根下的 tests/ 误判成测试目录，整仓解析为空。
+    root_cause: >
+      枚举 .java 时未区分 src/main 与 src/test；排除逻辑用 path.parts（绝对路径）判断，
+      只要仓库本身在某个 tests/ 目录下就会全军覆没。
+    evidence:
+      - kb/adapters/spring.py:242
+      - tests/test_s5_fixes.py:280
+    impact: 资产里混入测试行为，影响面分析与回归范围都会失真。
+    fix: >
+      只取相对 root 的路径段判断；排除 src/test、*Test.java/*IT.java/*Spec.java 与 target 等目录，
+      并写入 degraded 说明排除了几个文件。
+    status: fixed
+    counts_toward_precision: true
+    proxy_metric: null
+    advice:
+      short: '路径过滤一律用相对路径，绝不用绝对路径切段。'
+      long: '把"生产/测试"分区作为适配器元数据声明，审计时能看到排除了什么。'
+    links: [D2, PF-012]
+
+  - id: PF-030
+    stage: adapter
+    category: adapter_defect
+    title: '源状态未知的迁移被当成守卫，产出假 guard'
+    symptom: >
+      修复迁移召回后 guard 从 0 暴增到 25 条，表达式全是 `state == *`，
+      4 条 guard 对账全部判 FP，把 guard precision 从 1.00 拉到 0.00。
+    root_cause: >
+      迁移规则允许源状态为 *（方法内无 getStatus() 守卫），但下游"每条迁移都产 guard"的假设没改，
+      于是没有前置条件的迁移也生成了守卫资产。
+    evidence:
+      - kb/adapters/spring.py:170
+      - reports/retest/AI_Pro_04/BEFORE-AFTER.md:1
+    impact: 一个"提高召回"的修复，直接让另一个维度的精度归零。
+    fix: >
+      源状态为 * 的迁移只登记迁移、不产 guard，并写 degraded 说明原因；
+      实测 guard 25 -> 0（AUTH/DUP/R3/R8 回到与基线一致的 `<none>`）。
+    status: fixed
+    counts_toward_precision: true
+    proxy_metric: null
+    advice:
+      short: '没有前置条件的迁移不能当守卫。'
+      long: '任何"提高召回"的规则上线前，必须同时检查它是否会制造新的 FP 类别。'
+    links: [PF-012, GUARD]
+
+  - id: PF-031
+    stage: process
+    category: convention_gap
+    title: '探针若只认 testid，会把 role/label 误报成缺口'
+    symptom: >
+      初版探针把 `<button>续借</button>` 这类原生按钮也报成 P0 缺口（47 个候选 47 个缺口），
+      会诱导团队给"本来 getByRole 就能定位"的元素加 testid，纯属制造噪音。
+    root_cause: >
+      判据只检查 data-testid 是否存在，没有实现 Testing Library 的查询优先级（role/label 优先）。
+    evidence:
+      - kb/probe.py:150
+      - docs/TESTID-GUIDE.md:8
+    impact: 缺口清单注水，真实债务（v-for 重复按钮）被淹没。
+    fix: >
+      按 role+可访问名唯一性、label[for]、隐式 label（被 <label> 包裹）依次判定；
+      只有都不可用时才报缺口。实测 AI_Pro_04：47 候选 -> 33 已稳定 -> 仅 14 个真缺口。
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: coverage_ceiling
+    advice:
+      short: '探针必须先剔除"已能用 role/label 定位"的元素。'
+      long: '缺口清单的信噪比决定它会不会被用；宁可少报，不要注水。'
+    links: [PF-023]
+
+  - id: PF-032
+    stage: process
+    category: convention_gap
+    title: '一刀切禁动态 testid 会误伤枚举派生写法'
+    symptom: >
+      规则写成「禁止 :data-testid 任何动态绑定」后，`loans-tab-${tab.value}` 这种
+      由常量枚举派生的写法被拦下，团队只能退回逐字面量三元表达式或关掉规则。
+    root_cause: >
+      只按"是否动态"判断，没有区分「枚举派生（取值集合可穷举）」与「索引/运行时 id 派生（不可预知）」。
+    evidence:
+      - kb/probe.py:151
+      - docs/TESTID-GUIDE.md:96
+    impact: 规则过严 -> 被关闭；过松 -> 出现 `row-${index}` 这种废 testid。
+    fix: >
+      ESLint 侧放行模板字符串形态（selector 用 :not([value.expression.type='TemplateLiteral'])）；
+      探针侧两级判定：插值主变量命中 value/status/type 等 -> 自动放行；
+      单标识符 -> 必须显式 `kb-probe:allow-enum-testid <变量名>` 白名单；索引/id -> 一律 P0。
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: coverage_ceiling
+    advice:
+      short: '判据取"取值集合能否穷举"，而不是"是否动态"。'
+      long: 'lint 管形态，探针管语义，两层配合才能既不误伤也不放水。'
+    links: [PF-023, PF-031]

@@ -1,0 +1,16 @@
+# 提交前快路径：只跑 schema + ID + 悬空检查（<2s），完整校验留给 CI
+repos:
+  - repo: local
+    hooks:
+      - id: kb-check-fast
+        name: kb check (schema/id/dangling)
+        entry: python -m kb check --changed-only --no-drift --no-timestamp
+        language: system
+        files: ^(spec|overrides)/.*\.ya?ml$
+        pass_filenames: false
+      - id: kb-contract
+        name: kb contract self-test
+        entry: python tests/validate_contract.py
+        language: system
+        files: ^(schema|spec|tests/fixtures)/.*
+        pass_filenames: false

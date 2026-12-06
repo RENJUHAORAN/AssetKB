@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "command": "build",
+  "status": "degraded",
+  "root": "F:\\AI4TESTS\\reports\\retest\\AI_Pro_04",
+  "scope": {
+    "domains": [
+      "library"
+    ]
+  },
+  "summary": {
+    "checked": 34,
+    "errors": 0,
+    "warnings": 0,
+    "by_code": {},
+    "metrics": {
+      "edges": 9,
+      "edges_created": 9,
+      "edges_unchanged": 0,
+      "edges_updated": 0,
+      "facts": 34,
+      "nodes": 36,
+      "nodes_created": 36,
+      "nodes_unchanged": 0,
+      "nodes_updated": 0,
+      "skipped": 0
+    }
+  },
+  "items": [],
+  "degraded_sources": [
+    {
+      "source": "spring",
+      "reason": "未从代码中推导出 BookCategory 的状态迁移"
+    },
+    {
+      "source": "spring",
+      "reason": "未从代码中推导出 ErrorCode 的状态迁移"
+    },
+    {
+      "source": "spring",
+      "reason": "未从代码中推导出 LoanStatus 的状态迁移"
+    },
+    {
+      "source": "spring",
+      "reason": "未从代码中推导出 MemberLevel 的状态迁移"
+    },
+    {
+      "source": "spring",
+      "reason": "未从代码中推导出 MemberStatus 的状态迁移"
+    },
+    {
+      "source": "vue",
+      "reason": "decimal.js: 读取失败 [Errno 13] Permission denied: 'F:\\\\AI_Pro_04\\\\frontend\\\\node_modules\\\\decimal.js'"
+    }
+  ]
+}

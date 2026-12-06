@@ -1,0 +1,1326 @@
+# 由 kb build 自动生成，请勿手工修改；人工校准写在 overrides/ 下。
+apiVersion: kb/v1
+kind: NodeList
+metadata:
+  domain: library
+nodes:
+- id: API-LIBRARY-DELETE-API-BOOKS-ID
+  type: api
+  title: DELETE-API-BOOKS-ID
+  domain: library
+  source:
+    kind: code
+    refs: &id001
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/BookController.java
+      line: 59
+      commit: '0000000'
+      snippet_hash: sha256:cb3e0f43482c882bf4e06b98976e4c5acf5b92d44a1e69dfcb11bc1df3d0685b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:6212cabf31739ba5718cbe797b4ac4f0fc3806627700c55f175bd0fa95cf7dba
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: DELETE
+    path: /api/books/{id}
+    handler_ref: BookController#delete
+- id: API-LIBRARY-DELETE-API-MEMBERS-ID
+  type: api
+  title: DELETE-API-MEMBERS-ID
+  domain: library
+  source:
+    kind: code
+    refs: &id002
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/MemberController.java
+      line: 69
+      commit: '0000000'
+      snippet_hash: sha256:cb3e0f43482c882bf4e06b98976e4c5acf5b92d44a1e69dfcb11bc1df3d0685b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:d86ee017beb2aaeec3be89df035544fae76f24606e7c384fc262071d2c6c3f2a
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: DELETE
+    path: /api/members/{id}
+    handler_ref: MemberController#delete
+- id: API-LIBRARY-GET-API-BOOKS
+  type: api
+  title: GET-API-BOOKS
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/BookController.java
+      line: 31
+      commit: '0000000'
+      snippet_hash: sha256:51a81e9bc109f8fc08b92cc1e9cf991c00ad093103536c0a5ac624c1341f0877
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:ffadd93864fbb886492bd6505bd1bb0f5e035ee8b24ad862a63fb343f4c4642e
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: GET
+    path: /api/books
+    handler_ref: BookController#list
+- id: API-LIBRARY-GET-API-BOOKS-ID
+  type: api
+  title: GET-API-BOOKS-ID
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/BookController.java
+      line: 41
+      commit: '0000000'
+      snippet_hash: sha256:389f31aa7db853a42452a573de38b77c4e736452b218463bfa8c0c08fbc5ac4e
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:bcac467b741cacbedd496471afa256fdea1cff47b85a733237d6470d182756ee
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: GET
+    path: /api/books/{id}
+    handler_ref: BookController#get
+- id: API-LIBRARY-GET-API-LOANS
+  type: api
+  title: GET-API-LOANS
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/LoanController.java
+      line: 29
+      commit: '0000000'
+      snippet_hash: sha256:51a81e9bc109f8fc08b92cc1e9cf991c00ad093103536c0a5ac624c1341f0877
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:ae8d02ac67f226d18813cf138422a62451874e35f6bda1bd6da038f479450608
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: GET
+    path: /api/loans
+    handler_ref: LoanController#list
+- id: API-LIBRARY-GET-API-MEMBERS
+  type: api
+  title: GET-API-MEMBERS
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/MemberController.java
+      line: 35
+      commit: '0000000'
+      snippet_hash: sha256:51a81e9bc109f8fc08b92cc1e9cf991c00ad093103536c0a5ac624c1341f0877
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:8140b3aca25efaff1b549ef01e6858fba4a6fa1e95e862c56039272cc412468b
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: GET
+    path: /api/members
+    handler_ref: MemberController#list
+- id: API-LIBRARY-GET-API-MEMBERS-ID
+  type: api
+  title: GET-API-MEMBERS-ID
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/MemberController.java
+      line: 45
+      commit: '0000000'
+      snippet_hash: sha256:389f31aa7db853a42452a573de38b77c4e736452b218463bfa8c0c08fbc5ac4e
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:d09a8d40b3b1915a3c50c0570cca7b5d0e00170ba6a2fd90bba12597a7853b9d
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: GET
+    path: /api/members/{id}
+    handler_ref: MemberController#get
+- id: API-LIBRARY-GET-API-MEMBERS-ID-LOANS
+  type: api
+  title: GET-API-MEMBERS-ID-LOANS
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/MemberController.java
+      line: 51
+      commit: '0000000'
+      snippet_hash: sha256:91e1a1ae0816fc4b0f4919b618c262d9aeabceeb52f4f276a55b2ad45d29bbe1
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:54d5a7feb36d7a33ff17cdecd02c6dca251c6533c59da8d046733b93f3707e65
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: GET
+    path: /api/members/{id}/loans
+    handler_ref: MemberController#loans
+- id: API-LIBRARY-GET-API-STATS-OVERVIEW
+  type: api
+  title: GET-API-STATS-OVERVIEW
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/StatsController.java
+      line: 21
+      commit: '0000000'
+      snippet_hash: sha256:d0becb4851a2017d697c1258e71502c422b50d52747c99572ee76cd3651f1722
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:b3077a85ee63a8056561bbdd134d25260a4b19eb380ab2a465408611db22a75c
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: GET
+    path: /api/stats/overview
+    handler_ref: StatsController#overview
+- id: API-LIBRARY-POST-API-BOOKS
+  type: api
+  title: POST-API-BOOKS
+  domain: library
+  source:
+    kind: code
+    refs: &id003
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/BookController.java
+      line: 47
+      commit: '0000000'
+      snippet_hash: sha256:ae1e50ed883c0b290ec2067d311c94a0ac769de627cde7dbb6535ae9beb2d63b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:755ab5a11ba79075cd2b3e36d4c759064c8395b577d8f572c182e7c97b250918
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: POST
+    path: /api/books
+    handler_ref: BookController#create
+- id: API-LIBRARY-POST-API-LOANS
+  type: api
+  title: POST-API-LOANS
+  domain: library
+  source:
+    kind: code
+    refs: &id004
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/LoanController.java
+      line: 39
+      commit: '0000000'
+      snippet_hash: sha256:ae1e50ed883c0b290ec2067d311c94a0ac769de627cde7dbb6535ae9beb2d63b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:a9502a3fcaa55482d3062e95c8b6d072231b19561f00bce218f565999c26d24b
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: POST
+    path: /api/loans
+    handler_ref: LoanController#borrow
+- id: API-LIBRARY-POST-API-LOANS-ID-RENEW
+  type: api
+  title: POST-API-LOANS-ID-RENEW
+  domain: library
+  source:
+    kind: code
+    refs: &id005
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/LoanController.java
+      line: 51
+      commit: '0000000'
+      snippet_hash: sha256:b7214b312dc4f3a75334411bf34b18bff9d361b6c8c7482c8ce3dc766746b140
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:be8163281d4e9241fd0f012a799ce1b0067f5836d9495d51f2eeb0fb754c9066
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: POST
+    path: /api/loans/{id}/renew
+    handler_ref: LoanController#renew
+- id: API-LIBRARY-POST-API-LOANS-ID-RETURN
+  type: api
+  title: POST-API-LOANS-ID-RETURN
+  domain: library
+  source:
+    kind: code
+    refs: &id006
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/LoanController.java
+      line: 45
+      commit: '0000000'
+      snippet_hash: sha256:aa46fe914007576668ef17fad27fb2ae812220ccf6dc4c83b56de7b9d55eb0a5
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:b5c1d379aea628b196b4e5a00278fc3130e5a37b978ec56155c844b96bf63f8d
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: POST
+    path: /api/loans/{id}/return
+    handler_ref: LoanController#returnBook
+- id: API-LIBRARY-POST-API-MEMBERS
+  type: api
+  title: POST-API-MEMBERS
+  domain: library
+  source:
+    kind: code
+    refs: &id007
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/MemberController.java
+      line: 57
+      commit: '0000000'
+      snippet_hash: sha256:ae1e50ed883c0b290ec2067d311c94a0ac769de627cde7dbb6535ae9beb2d63b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:d73de1a615cec691a0d7a347d06b74a4b7f922c15ce7cd550034cadacf6459c0
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: POST
+    path: /api/members
+    handler_ref: MemberController#create
+- id: API-LIBRARY-PUT-API-BOOKS-ID
+  type: api
+  title: PUT-API-BOOKS-ID
+  domain: library
+  source:
+    kind: code
+    refs: &id008
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/BookController.java
+      line: 53
+      commit: '0000000'
+      snippet_hash: sha256:13443226c6b7cd775cd89a1d6e5f0ab4f49fb22b52a131c113f0709be3e62679
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:212b9aaf39544e7a7bf0bab4204515c49c5a8fb989c00ff9bb9ce97cb27847d5
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: PUT
+    path: /api/books/{id}
+    handler_ref: BookController#update
+- id: API-LIBRARY-PUT-API-MEMBERS-ID
+  type: api
+  title: PUT-API-MEMBERS-ID
+  domain: library
+  source:
+    kind: code
+    refs: &id009
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/MemberController.java
+      line: 63
+      commit: '0000000'
+      snippet_hash: sha256:13443226c6b7cd775cd89a1d6e5f0ab4f49fb22b52a131c113f0709be3e62679
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:0d3002c69b2edf0ef59abcd7228e6662f68d98ea96820310898221deabf1e35f
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    method: PUT
+    path: /api/members/{id}
+    handler_ref: MemberController#update
+- id: EV-LIBRARY-DELETE-API-BOOKS-ID
+  type: event
+  title: BookController#delete
+  domain: library
+  source:
+    kind: code
+    refs: *id001
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:a2a48b654ec8180f936aa219214338661d00ac89b326e6b06bf972cfeb6340d7
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    trigger: DELETE /api/books/{id}
+- id: EV-LIBRARY-DELETE-API-MEMBERS-ID
+  type: event
+  title: MemberController#delete
+  domain: library
+  source:
+    kind: code
+    refs: *id002
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:961a3f431513247c6f8e95cc9ade81b7d257c8a215934546cf77b495eacbd7a7
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    trigger: DELETE /api/members/{id}
+- id: EV-LIBRARY-POST-API-BOOKS
+  type: event
+  title: BookController#create
+  domain: library
+  source:
+    kind: code
+    refs: *id003
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:b1758756cd80962716722cb276d19ea8de83f9d85ec01e5c99975d578bd65a3f
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    trigger: POST /api/books
+- id: EV-LIBRARY-POST-API-LOANS
+  type: event
+  title: LoanController#borrow
+  domain: library
+  source:
+    kind: code
+    refs: *id004
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:701b13bff3e070c2d09c40d37c566eae3dccd23241abb41495bbb00d1ec5d004
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    trigger: POST /api/loans
+- id: EV-LIBRARY-POST-API-LOANS-ID-RENEW
+  type: event
+  title: LoanController#renew
+  domain: library
+  source:
+    kind: code
+    refs: *id005
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:6cfd0c054b30673e711c05fb1b5baecd278d435ee38d96f748bb17847a1302a4
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    trigger: POST /api/loans/{id}/renew
+- id: EV-LIBRARY-POST-API-LOANS-ID-RETURN
+  type: event
+  title: LoanController#returnBook
+  domain: library
+  source:
+    kind: code
+    refs: *id006
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:ac9e5fd15428c13e9026715c0204e221a1bfc5ca4f4dc34834bd4940caed3fa8
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    trigger: POST /api/loans/{id}/return
+- id: EV-LIBRARY-POST-API-MEMBERS
+  type: event
+  title: MemberController#create
+  domain: library
+  source:
+    kind: code
+    refs: *id007
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:f4f2c9ca458e32a7abdf9dbcde06ea421d45893f8eb8a68529b03e2257102ed3
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    trigger: POST /api/members
+- id: EV-LIBRARY-PUT-API-BOOKS-ID
+  type: event
+  title: BookController#update
+  domain: library
+  source:
+    kind: code
+    refs: *id008
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:5d9c3af27572bd2863e06a956b31a664e9187b1706899dc3e13f810e20f3ea3e
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    trigger: PUT /api/books/{id}
+- id: EV-LIBRARY-PUT-API-MEMBERS-ID
+  type: event
+  title: MemberController#update
+  domain: library
+  source:
+    kind: code
+    refs: *id009
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:f318707db87e168a3343ddea68dead1a3954c6604e5f4813f4303cf911dc7308
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    trigger: PUT /api/members/{id}
+- id: LOC-LIBRARY-BASEMODAL-A11Y-1
+  type: locator
+  title: BASEMODAL-A11Y-1
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/components/BaseModal.vue
+      line: 10
+      commit: '0000000'
+      snippet_hash: sha256:ba17bd3756301c5b01a152d42496f5f50c520dbab1b8a87d5b815c455f141947
+  confidence: medium
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:99443af021b9647097913f694005d26c4f22f9979a58a224768f5df4dacc7828
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: 关闭
+    selector: '[aria-label="关闭"]'
+- id: LOC-LIBRARY-BOOKS-FILTERS-CATEGORY
+  type: locator
+  title: BOOKS-FILTERS-CATEGORY
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/BooksView.vue
+      line: 14
+      commit: '0000000'
+      snippet_hash: sha256:6b2ab9f7128ef8f9718f37a8f4d10a0b1ed4445d3318fe05efea02bb422879a5
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:4b2bdfb10d5f0ac09da923f6d3473ade34a9109201e0f19518cc6355cd069049
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: books-filters-category
+    selector: '[data-testid="books-filters-category"]'
+    page_route: /books
+- id: LOC-LIBRARY-BOOKS-FILTERS-KEYWORD
+  type: locator
+  title: BOOKS-FILTERS-KEYWORD
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/BooksView.vue
+      line: 8
+      commit: '0000000'
+      snippet_hash: sha256:cb95febbe298b20f1ff7c5958ee902b45bdcb2630e4787a82e1fc104bb52fd14
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:4436bb2b1e72894ab4e3d3981cbed2ed966fa4b65e9b09bec0e58b48c890f7b2
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: books-filters-keyword
+    selector: '[data-testid="books-filters-keyword"]'
+    page_route: /books
+- id: LOC-LIBRARY-BOOKS-ROW-DELETE
+  type: locator
+  title: BOOKS-ROW-DELETE
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/BooksView.vue
+      line: 56
+      commit: '0000000'
+      snippet_hash: sha256:439a3729ec456bd4552ac14e0464b4f7df31692506e811285c5a65d1a9387ee8
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:0dc7c1dd3f317379801e62c63f92f3d54a341b61648964fc91ae4aa15e2ce613
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: books-row-delete
+    selector: '[data-testid="books-row-delete"]'
+    page_route: /books
+- id: LOC-LIBRARY-BOOKS-ROW-EDIT
+  type: locator
+  title: BOOKS-ROW-EDIT
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/BooksView.vue
+      line: 55
+      commit: '0000000'
+      snippet_hash: sha256:c98e44f428bde9453b7faeda4505d4feb2d868abc7e26aa1e95715c379268ead
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:bd36efb99e976e0852df82f5f10da97b88ecb5a7b435f965c20e23b5efdb6f4b
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: books-row-edit
+    selector: '[data-testid="books-row-edit"]'
+    page_route: /books
+- id: LOC-LIBRARY-LOANS-ROW-RENEW
+  type: locator
+  title: LOANS-ROW-RENEW
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/LoansView.vue
+      line: 61
+      commit: '0000000'
+      snippet_hash: sha256:3360f8e94af6bf7996df17187c1851416d298faed0b5b314515bb00f7ab095da
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:01645a583e413aeeec737c8cde235b1d07086f4b1b5035b9b1e1ed93958df111
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: loans-row-renew
+    selector: '[data-testid="loans-row-renew"]'
+    page_route: /loans
+- id: LOC-LIBRARY-LOANS-ROW-RETURN
+  type: locator
+  title: LOANS-ROW-RETURN
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/LoansView.vue
+      line: 72
+      commit: '0000000'
+      snippet_hash: sha256:f68193097aa27fead6cc41707ae63ef7450c7799e7fdcddf56dc787f95e407e9
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:3511b67f128b501476a53d9fa94575bd33069e5c408f48916348e6b8b22fd88c
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: loans-row-return
+    selector: '[data-testid="loans-row-return"]'
+    page_route: /loans
+- id: LOC-LIBRARY-LOANSVIEW-A11Y-1
+  type: locator
+  title: LOANSVIEW-A11Y-1
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/LoansView.vue
+      line: 12
+      commit: '0000000'
+      snippet_hash: sha256:9734b8eb242420db4ede9e5b75a8b180b46f48453982af579d1698756f7021e8
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:b943d0a03cd873fd831e3593e0cb4e7986409e8edcec0858572e7fc915b6e44e
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: '`loans-tab-${tab.value ||'
+    selector: '[data-testid="`loans-tab-${tab.value ||"]'
+    page_route: /loans
+- id: LOC-LIBRARY-MEMBERS-FILTERS-KEYWORD
+  type: locator
+  title: MEMBERS-FILTERS-KEYWORD
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/MembersView.vue
+      line: 8
+      commit: '0000000'
+      snippet_hash: sha256:8423f529a1b23c33ff4126742ab519b473dbfc55f3b617e17bf4d0784e4bd47f
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:c5eccc46db874ce35a13ad183a6eec7b85fee59ddcc0a3d328ade5e2ab00a5cd
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: members-filters-keyword
+    selector: '[data-testid="members-filters-keyword"]'
+    page_route: /members
+- id: LOC-LIBRARY-MEMBERS-FILTERS-STATUS
+  type: locator
+  title: MEMBERS-FILTERS-STATUS
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/MembersView.vue
+      line: 14
+      commit: '0000000'
+      snippet_hash: sha256:4c617763fdec3474709b672d0f948ca30afc80d8f135fb208746f16e99733307
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:22486b721a47b1f12dc7ea779a1c0767a5a3f7e97036494c19b39e8a904cc23f
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: members-filters-status
+    selector: '[data-testid="members-filters-status"]'
+    page_route: /members
+- id: LOC-LIBRARY-MEMBERS-ROW-DELETE
+  type: locator
+  title: MEMBERS-ROW-DELETE
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/MembersView.vue
+      line: 54
+      commit: '0000000'
+      snippet_hash: sha256:ba38deda63df2e4ce8bca754d3207023fb031f05f92a0ab85b264c8d2dd03c6d
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:c0c4221416f1cc5583c6ec4e6a170a90f03267d23e2feffc06b2a3c2815fe02c
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: members-row-delete
+    selector: '[data-testid="members-row-delete"]'
+    page_route: /members
+- id: LOC-LIBRARY-MEMBERS-ROW-DETAIL
+  type: locator
+  title: MEMBERS-ROW-DETAIL
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/MembersView.vue
+      line: 52
+      commit: '0000000'
+      snippet_hash: sha256:ae85f0b449d9f5776bd85303064a2cc92fd18dfec5c26c42932ddbf55f58e9cb
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:b94fa85cb97cb9f702bfd4edd6d47ae8672a6e080f77654dfdccfb1ae3d888dc
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: members-row-detail
+    selector: '[data-testid="members-row-detail"]'
+    page_route: /members
+- id: LOC-LIBRARY-MEMBERS-ROW-EDIT
+  type: locator
+  title: MEMBERS-ROW-EDIT
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/MembersView.vue
+      line: 53
+      commit: '0000000'
+      snippet_hash: sha256:b535a25872d2007eebaee5fe6b77e2cc34e55f7d24a7ee70eb0c74c9997147d4
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:e25b2c92ae59780d3096d65a88d23f82e8f49e5bf98a9adec0bd13a27405b8d0
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: members-row-edit
+    selector: '[data-testid="members-row-edit"]'
+    page_route: /members
+- id: LOC-LIBRARY-MODAL-MASK
+  type: locator
+  title: MODAL-MASK
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/components/BaseModal.vue
+      line: 3
+      commit: '0000000'
+      snippet_hash: sha256:2a80340fba69981143baff817e35c768c6b0728e94ebd3befc8d01a4da8d99f3
+  confidence: medium
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:99f1151ada38aa9708aad48655c6478845aa30f7a607f0e3d7c80c38718d7e84
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: modal-mask
+    selector: '[data-testid="modal-mask"]'
+- id: LOC-LIBRARY-TOAST-CLOSE
+  type: locator
+  title: TOAST-CLOSE
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/components/ToastHost.vue
+      line: 7
+      commit: '0000000'
+      snippet_hash: sha256:6391f51defc310ee32853059db50ab42d5eae7790b1b2696d2f723d8da10bdd8
+  confidence: medium
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:f59b0454ec3f4f5b81a87abced908aca48479c10640789de45e899a7ad38804d
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: toast-close
+    selector: '[data-testid="toast-close"]'
+- id: LOC-LIBRARY-TOASTHOST-A11Y-1
+  type: locator
+  title: TOASTHOST-A11Y-1
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/components/ToastHost.vue
+      line: 7
+      commit: '0000000'
+      snippet_hash: sha256:6391f51defc310ee32853059db50ab42d5eae7790b1b2696d2f723d8da10bdd8
+  confidence: medium
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:31a08aacdae89bee808730295dc2a841e7beec679e9caad51d325444e0f0fd00
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    semantic_name: 关闭提示
+    selector: '[aria-label="关闭提示"]'
+- id: PAGE-LIBRARY-BOOKSVIEW
+  type: page
+  title: BOOKSVIEW
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/router/index.js
+      line: 11
+      commit: '0000000'
+      snippet_hash: sha256:5c7b5b52ec74f6f0afb90f1d66867cd6a3ea99622cdaca89b804671f07f781e1
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:4fd4759bb0c85260b1d534341f7c3a7cd9b4c521179157ca28c9e85041321b74
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    route: /books
+- id: PAGE-LIBRARY-DASHBOARDVIEW
+  type: page
+  title: DASHBOARDVIEW
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/router/index.js
+      line: 5
+      commit: '0000000'
+      snippet_hash: sha256:be008d24ee8ec53998260122d445fe22fe438be29f33d2ea245a10b943edf4ff
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:3c559e3fa63022f61c58437331af0cd029ea841b9dc15e9319fb642fcef7bcd4
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    route: /
+- id: PAGE-LIBRARY-LOANSVIEW
+  type: page
+  title: LOANSVIEW
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/router/index.js
+      line: 23
+      commit: '0000000'
+      snippet_hash: sha256:c6c75da2f782a598ecdcb840ba9bd1fc976fbf480ac696d0230282d38ab13848
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:48fed05bfd3ad3f35d6250c33d149ac5e38915733ce91f85c34298b6358a9338
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    route: /loans
+- id: PAGE-LIBRARY-MEMBERSVIEW
+  type: page
+  title: MEMBERSVIEW
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/router/index.js
+      line: 17
+      commit: '0000000'
+      snippet_hash: sha256:9f042b341575c83ff6e0508da2886280953bdad9353184a2d95ffd4d001fcfa7
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:55351ae0d532dd9053de0ac466194d176002f00de8a4556d54228e30ef39cdff
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    route: /members
+- id: ST-LIBRARY-BOOKCATEGORY
+  type: state
+  title: BOOKCATEGORY
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/domain/BookCategory.java
+      line: 11
+      end_line: 21
+      commit: '0000000'
+      snippet_hash: sha256:7846a7d733ef9b2616fbaaf2e03f5a09b318435b32c64436af9947bb9d454ab7
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 92
+      commit: '0000000'
+      snippet_hash: sha256:69ad8e1a94cdc3e6ec6dc854364286729e720a8213f31b92c5ce00c2709bbf7a
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 115
+      commit: '0000000'
+      snippet_hash: sha256:bdbbde302a785f0869966a3132a9e3d61e36f7c04a021e1996f068418ddda822
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 127
+      commit: '0000000'
+      snippet_hash: sha256:c68b9bbddcc27b872b01448eee6e64da28a2e4fe8b530e8325407f64ba436b21
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/MemberService.java
+      line: 87
+      commit: '0000000'
+      snippet_hash: sha256:0d9b2161290e053afb2cf25a655b608cea4c0347a80cb9b2acc193ffc3a463ea
+  confidence: medium
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:e7edaad2ae1a46e147fa7027a3755af8640abf20abb863d32034c80c8ca8b9db
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    machine: BookCategory
+- id: ST-LIBRARY-ERRORCODE
+  type: state
+  title: ERRORCODE
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/common/ErrorCode.java
+      line: 11
+      end_line: 36
+      commit: '0000000'
+      snippet_hash: sha256:48737865151876504a3a21744b248b464740df4c546f83f54ebe518c79005095
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 92
+      commit: '0000000'
+      snippet_hash: sha256:69ad8e1a94cdc3e6ec6dc854364286729e720a8213f31b92c5ce00c2709bbf7a
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 115
+      commit: '0000000'
+      snippet_hash: sha256:bdbbde302a785f0869966a3132a9e3d61e36f7c04a021e1996f068418ddda822
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 127
+      commit: '0000000'
+      snippet_hash: sha256:c68b9bbddcc27b872b01448eee6e64da28a2e4fe8b530e8325407f64ba436b21
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/MemberService.java
+      line: 87
+      commit: '0000000'
+      snippet_hash: sha256:0d9b2161290e053afb2cf25a655b608cea4c0347a80cb9b2acc193ffc3a463ea
+  confidence: medium
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:c7e74c6e20db988d0a0f5b0f61138236ea257359e75e417a6e79001505532f7e
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    machine: ErrorCode
+- id: ST-LIBRARY-LOANSTATUS
+  type: state
+  title: LOANSTATUS
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/domain/LoanStatus.java
+      line: 15
+      end_line: 22
+      commit: '0000000'
+      snippet_hash: sha256:c68fbfb609c960ddc6de76d89fd1d90a4ed2276cd29c2e9814bd1b9a481679dd
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 92
+      commit: '0000000'
+      snippet_hash: sha256:69ad8e1a94cdc3e6ec6dc854364286729e720a8213f31b92c5ce00c2709bbf7a
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 115
+      commit: '0000000'
+      snippet_hash: sha256:bdbbde302a785f0869966a3132a9e3d61e36f7c04a021e1996f068418ddda822
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 127
+      commit: '0000000'
+      snippet_hash: sha256:c68b9bbddcc27b872b01448eee6e64da28a2e4fe8b530e8325407f64ba436b21
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/MemberService.java
+      line: 87
+      commit: '0000000'
+      snippet_hash: sha256:0d9b2161290e053afb2cf25a655b608cea4c0347a80cb9b2acc193ffc3a463ea
+  confidence: medium
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:f02637bcfde1ebabda7ea8744582fd7bac656bd72b5b79d42866f1179a4f6b57
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    machine: LoanStatus
+- id: ST-LIBRARY-MEMBERLEVEL
+  type: state
+  title: MEMBERLEVEL
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/domain/MemberLevel.java
+      line: 11
+      end_line: 20
+      commit: '0000000'
+      snippet_hash: sha256:1f561a98b069eb45bb4acc749a75e38491206b760f91b00c5b9abcc46a247c82
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 92
+      commit: '0000000'
+      snippet_hash: sha256:69ad8e1a94cdc3e6ec6dc854364286729e720a8213f31b92c5ce00c2709bbf7a
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 115
+      commit: '0000000'
+      snippet_hash: sha256:bdbbde302a785f0869966a3132a9e3d61e36f7c04a021e1996f068418ddda822
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 127
+      commit: '0000000'
+      snippet_hash: sha256:c68b9bbddcc27b872b01448eee6e64da28a2e4fe8b530e8325407f64ba436b21
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/MemberService.java
+      line: 87
+      commit: '0000000'
+      snippet_hash: sha256:0d9b2161290e053afb2cf25a655b608cea4c0347a80cb9b2acc193ffc3a463ea
+  confidence: medium
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:0db103b0b69defcbee2a070a3372d187a7c5fb6ed7c60cbd3e92eb9c4751f6bc
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    machine: MemberLevel
+- id: ST-LIBRARY-MEMBERSTATUS
+  type: state
+  title: MEMBERSTATUS
+  domain: library
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/domain/MemberStatus.java
+      line: 11
+      end_line: 17
+      commit: '0000000'
+      snippet_hash: sha256:2a25a446acb83c3fd76cc0f4bbb4674ce97e78222098880ea3dceee004f55c44
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 92
+      commit: '0000000'
+      snippet_hash: sha256:69ad8e1a94cdc3e6ec6dc854364286729e720a8213f31b92c5ce00c2709bbf7a
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 115
+      commit: '0000000'
+      snippet_hash: sha256:bdbbde302a785f0869966a3132a9e3d61e36f7c04a021e1996f068418ddda822
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/LoanService.java
+      line: 127
+      commit: '0000000'
+      snippet_hash: sha256:c68b9bbddcc27b872b01448eee6e64da28a2e4fe8b530e8325407f64ba436b21
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/service/MemberService.java
+      line: 87
+      commit: '0000000'
+      snippet_hash: sha256:0d9b2161290e053afb2cf25a655b608cea4c0347a80cb9b2acc193ffc3a463ea
+  confidence: medium
+  valid_from: '2026-12-06'
+  valid_to: null
+  owner: library-team
+  status: active
+  tags: []
+  external_ids: []
+  content_hash: sha256:1ccb42673e0209e7213d65f9c9a8b2ddeab300c4e395de41b6f820ae8cab9195
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+  props:
+    machine: MemberStatus

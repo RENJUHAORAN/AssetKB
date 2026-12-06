@@ -1,0 +1,563 @@
+"""kb CLI：build / check / reconcile / impact（契约 docs/kb-cli-contract.md）。
+
+约定：stdout 只有报告信封；人读信息走 stderr；判定只看退出码。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from kb import __version__
+from kb.loader import SpecData, Item, load_spec
+from kb.model import Violation
+from kb.policy import Policy
+from kb.registry import Registry
+from kb.report import build_envelope, exit_code_for, render_md
+from kb.validate import validate_spec
+
+EXIT_OK, EXIT_FAIL, EXIT_USAGE, EXIT_INTERNAL, EXIT_DEGRADED = 0, 1, 2, 3, 4
+
+
+class UsageError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------------------
+# 公共
+# ---------------------------------------------------------------------------
+def _reconfigure_streams() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, OSError):
+            pass
+
+
+def _emit(envelope: dict[str, Any], fmt: str, out: str | None) -> None:
+    text = (
+        json.dumps(envelope, ensure_ascii=False, indent=2) + "\n"
+        if fmt == "json"
+        else render_md(envelope)
+    )
+    if out:
+        Path(out).parent.mkdir(parents=True, exist_ok=True)
+        Path(out).write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+
+
+def _root(args) -> Path:
+    root = Path(getattr(args, "root", ".") or ".").resolve()
+    if not root.is_dir():
+        raise UsageError(f"--root 不存在: {root}")
+    return root
+
+
+def _registry(root: Path) -> Registry:
+    path = root / "schema" / "registry.yaml"
+    if not path.is_file():
+        raise UsageError(f"找不到 {path}（请在仓库根执行，或用 --root 指定）")
+    return Registry.load(path)
+
+
+def _git(root: Path, *argv: str) -> str:
+    proc = subprocess.run(
+        ["git", "-C", str(root), *argv], capture_output=True, text=True, encoding="utf-8"
+    )
+    if proc.returncode != 0:
+        raise UsageError(f"git {' '.join(argv)} 失败: {proc.stderr.strip()[:300]}")
+    return proc.stdout
+
+
+def _head(root: Path) -> str:
+    try:
+        return _git(root, "rev-parse", "--short=7", "HEAD").strip()
+    except UsageError:
+        return "0" * 7
+
+
+def _changed_files(root: Path, base: str) -> set[str]:
+    out = _git(root, "diff", "--name-only", f"{base}...HEAD")
+    return {line.strip().replace("\\", "/") for line in out.splitlines() if line.strip()}
+
+
+def _evidence_files(item: Item) -> set[str]:
+    refs = ((item.data.get("source") or {}).get("refs")) or []
+    return {
+        str(r.get("file")).replace("\\", "/")
+        for r in refs
+        if isinstance(r, dict) and r.get("file")
+    }
+
+
+# ---------------------------------------------------------------------------
+# check
+# ---------------------------------------------------------------------------
+def cmd_check(args) -> int:
+    root = _root(args)
+    registry = _registry(root)
+    policy = Policy.load(Path(args.policy) if args.policy else root / ".kb" / "policy.yaml")
+
+    spec = load_spec(root)
+    scope: dict[str, Any] = {"changed_only": False, "base": None, "head": None, "domains": []}
+
+    if args.changed_only:
+        base = args.base or _git(root, "rev-parse", "--abbrev-ref", "origin/HEAD").strip() or "HEAD~1"
+        changed = _changed_files(root, base)
+        spec = _filter_changed(spec, changed)
+        scope.update({"changed_only": True, "base": base, "head": "HEAD"})
+
+    violations, metrics = validate_spec(
+        root=root,
+        spec=spec,
+        registry=registry,
+        schema_root=root / "schema",
+        drift=not args.no_drift,
+    )
+    violations = policy.apply(violations, today=date.today())
+
+    envelope = build_envelope(
+        command="check",
+        items=violations,
+        checked=len(spec.nodes) + len(spec.edges),
+        degraded=spec.degraded,
+        root=str(root),
+        scope=scope,
+        strict=args.strict,
+        timestamp=not args.no_timestamp,
+        metrics=metrics,
+    )
+    _emit(envelope, args.format, args.out)
+    code = exit_code_for(envelope)
+    if code == EXIT_DEGRADED and args.strict:
+        code = EXIT_FAIL
+    return code
+
+
+def _filter_changed(spec: SpecData, changed: set[str]) -> SpecData:
+    if not changed:
+        return spec
+    keep_nodes = [n for n in spec.nodes if _evidence_files(n) & changed]
+    keep_ids = {n.id for n in keep_nodes}
+    keep_edges = [e for e in spec.edges if e.data.get("from") in keep_ids or e.data.get("to") in keep_ids]
+    return SpecData(
+        nodes=keep_nodes,
+        edges=keep_edges,
+        violations=list(spec.violations),
+        degraded=list(spec.degraded),
+        files=list(spec.files),
+    )
+
+
+# ---------------------------------------------------------------------------
+# build
+# ---------------------------------------------------------------------------
+def _adapter_docs(args, root: Path, commit: str) -> list[dict]:
+    options = {"repo_root": str(root), "commit": commit}
+    docs: list[dict] = []
+    if args.openapi:
+        from kb.adapters.openapi import OpenAPIAdapter
+
+        docs.append(OpenAPIAdapter().extract({**options, "files": list(args.openapi)}))
+    if args.backend:
+        from kb.adapters.spring import SpringAdapter
+
+        docs.append(SpringAdapter().extract({**options, "root": args.backend}))
+    if args.frontend:
+        from kb.adapters.vue import VueAdapter
+
+        docs.append(VueAdapter().extract({**options, "root": args.frontend}))
+    if args.traffic:
+        from kb.adapters.traffic import TrafficAdapter
+
+        docs.append(TrafficAdapter().extract({**options, "files": list(args.traffic)}))
+    return docs
+
+
+def cmd_build(args) -> int:
+    root = _root(args)
+    if not args.domain:
+        raise UsageError("build 需要 --domain")
+    if not any([args.openapi, args.backend, args.frontend, args.traffic]):
+        raise UsageError("至少指定一个来源：--openapi / --backend / --frontend / --traffic")
+
+    commit = args.commit or _head(root)
+    docs = _adapter_docs(args, root, commit)
+    facts: dict[str, dict] = {}
+    degraded: list[dict[str, str]] = []
+    for doc in docs:
+        for fact in doc.get("facts") or []:
+            facts[fact["fact_id"]] = fact
+        info = doc.get("degraded") or {}
+        for note in info.get("notes") or []:
+            degraded.append({"source": doc["adapter"]["name"], "reason": str(note)[:300]})
+        for missing in info.get("missing_capabilities") or []:
+            degraded.append(
+                {"source": doc["adapter"]["name"], "reason": f"missing capability: {missing}"}
+            )
+
+    from kb.synth import synthesize
+
+    registry = _registry(root)
+    result = synthesize(
+        {"facts": [facts[k] for k in sorted(facts)]},
+        registry,
+        domain=args.domain,
+        owner=args.owner or f"{args.domain}-team",
+        today=date.today().isoformat(),
+    )
+    for note in result.notes:
+        print(f"[note] {note}", file=sys.stderr)
+
+    summary: dict[str, Any] = {
+        "facts": len(facts),
+        "nodes": len(result.nodes),
+        "edges": len(result.edges),
+        "skipped": len(result.skipped),
+    }
+
+    if args.write:
+        from kb.write import write_spec
+
+        stats = write_spec(
+            root=root, domain=args.domain, nodes=result.nodes, edges=result.edges, now=args.now
+        )
+        summary.update(stats)
+        changed = stats["nodes_created"] + stats["nodes_updated"] + stats["edges_created"] + stats["edges_updated"]
+    else:
+        from kb.write import stamp_edges, stamp_nodes, _existing
+
+        old_nodes, old_edges = _existing(root)
+        _, nstats = stamp_nodes(result.nodes, old_nodes, args.now or "")
+        _, estats = stamp_edges(result.edges, old_edges, args.now or "")
+        summary.update(
+            {
+                "nodes_created": nstats["created"],
+                "nodes_updated": nstats["updated"],
+                "edges_created": estats["created"],
+                "edges_updated": estats["updated"],
+            }
+        )
+        changed = nstats["created"] + nstats["updated"] + estats["created"] + estats["updated"]
+
+    envelope = build_envelope(
+        command="build",
+        items=[],
+        checked=len(facts),
+        degraded=degraded,
+        root=str(root),
+        scope={"domains": [args.domain]},
+        strict=args.strict,
+        timestamp=not args.no_timestamp,
+        metrics=summary,
+    )
+    _emit(envelope, args.format, args.out)
+    if args.check and changed:
+        print(f"[build --check] 发现 {changed} 处差异，需要 --write", file=sys.stderr)
+        return EXIT_FAIL
+    return exit_code_for(envelope)
+
+
+# ---------------------------------------------------------------------------
+# reconcile
+# ---------------------------------------------------------------------------
+def cmd_reconcile(args) -> int:
+    root = _root(args)
+    spec = load_spec(root)
+    policy = Policy.load(Path(args.policy) if args.policy else root / ".kb" / "policy.yaml")
+    items: list[Violation] = []
+
+    for node in spec.nodes:
+        data = node.data
+        refs = ((data.get("source") or {}).get("refs")) or []
+        missing = False
+        for ref in refs:
+            if not isinstance(ref, dict):
+                continue
+            if ref.get("ref_kind") == "code" and ref.get("file"):
+                path = Path(ref["file"])
+                path = path if path.is_absolute() else root / path
+                if not path.is_file():
+                    missing = True
+        if missing and data.get("status") != "deprecated":
+            items.append(
+                Violation(
+                    code="ORPHAN",
+                    message="源码文件已不存在，资产可退役",
+                    subject_id=node.id,
+                    path=node.path,
+                    severity="warning",
+                    blocking=False,
+                )
+            )
+
+    covered = {e.data.get("to") for e in spec.edges if e.data.get("predicate") == "COVERS"}
+    derived = {e.data.get("from") for e in spec.edges if e.data.get("predicate") == "DERIVED_FROM"}
+    executed = {e.data.get("from") for e in spec.edges if e.data.get("predicate") == "EXECUTES"}
+    for node in spec.nodes:
+        node_type = node.data.get("type")
+        if node_type == "requirement" and node.id not in covered:
+            items.append(
+                Violation(
+                    code="UNLINKED",
+                    message="需求无用例覆盖",
+                    subject_id=node.id,
+                    path=node.path,
+                    severity="warning",
+                    blocking=False,
+                )
+            )
+        if node_type == "case" and node.id not in derived:
+            items.append(
+                Violation(
+                    code="UNLINKED",
+                    message="用例无需求来源（DERIVED_FROM 缺失）",
+                    subject_id=node.id,
+                    path=node.path,
+                    severity="warning",
+                    blocking=False,
+                )
+            )
+        if node_type == "script" and node.id not in executed:
+            items.append(
+                Violation(
+                    code="UNLINKED",
+                    message="脚本未绑定用例（EXECUTES 缺失）",
+                    subject_id=node.id,
+                    path=node.path,
+                    severity="warning",
+                    blocking=False,
+                )
+            )
+
+    items = policy.apply(items, today=date.today())
+    metrics = {
+        "orphan_count": sum(1 for i in items if i.code == "ORPHAN"),
+        "unlinked_count": sum(1 for i in items if i.code == "UNLINKED"),
+    }
+    if args.write:
+        from kb.reconcile import apply_fixes
+
+        orphan_ids = {i.subject_id for i in items if i.code == "ORPHAN"}
+        review_ids = {
+            i.subject_id
+            for i in items
+            if i.code == "UNLINKED" and i.subject_id.startswith(("REQ-", "CASE-", "SCRIPT-"))
+        }
+        metrics["written"] = apply_fixes(root=root, spec=spec, orphan_ids=orphan_ids, review_ids=review_ids)
+    envelope = build_envelope(
+        command="reconcile",
+        items=items,
+        checked=len(spec.nodes),
+        degraded=spec.degraded,
+        root=str(root),
+        scope={"domains": []},
+        strict=args.strict,
+        timestamp=not args.no_timestamp,
+        metrics=metrics,
+    )
+    _emit(envelope, args.format, args.out)
+
+    fail_on = {c.strip() for c in (args.fail_on or "").split(",") if c.strip()}
+    if fail_on and any(i.code in fail_on for i in items):
+        return EXIT_FAIL
+    thresholds = policy.thresholds
+    gate = bool((policy.raw.get("reconcile") or {}).get("fail_on_threshold", False))
+    limit = thresholds.get("orphan_count_max")
+    if gate and isinstance(limit, int) and metrics["orphan_count"] > limit:
+        return EXIT_FAIL
+    return EXIT_OK
+
+
+# ---------------------------------------------------------------------------
+# probe
+# ---------------------------------------------------------------------------
+def cmd_probe(args) -> int:
+    from kb.probe import probe as run_probe, write_csv
+
+    frontend = Path(args.frontend)
+    if not frontend.is_dir():
+        raise UsageError(f"--frontend 不存在: {frontend}")
+
+    result = run_probe(frontend)
+    summary = result.summary()
+    out = Path(args.out)
+    write_csv(result, out)
+
+    print(f"candidates={summary['candidates']} stable={summary['stable']} gaps={summary['gaps']}", file=sys.stderr)
+    print(
+        f"P0={summary['P0']} P1={summary['P1']} P2={summary['P2']} -> {out}",
+        file=sys.stderr,
+    )
+    for error in result.errors:
+        print(f"[warn] {error}", file=sys.stderr)
+
+    if args.format == "csv":
+        for row in result.gaps[:20]:
+            print(f"{row.urgency}	{row.page}	{row.line}	{row.tag}	{row.reason}	{row.suggested}")
+    else:
+        lines = ["# 定位契约缺口", "", f"- 候选 {summary['candidates']}，已稳定 {summary['stable']}，缺口 {summary['gaps']}", "",
+                 "| 紧急度 | 页面 | 行 | 元素 | 原因 | 建议 testid |", "|---|---|---|---|---|---|"]
+        for row in result.gaps:
+            lines.append(f"| {row.urgency} | {row.page} | {row.line} | `{row.tag}` | {row.reason} | `{row.suggested}` |")
+        print(chr(10).join(lines))
+
+    if args.max_p0 is not None and summary["P0"] > args.max_p0:
+        print(f"[gate] P0 缺口 {summary['P0']} > 上限 {args.max_p0}", file=sys.stderr)
+        return EXIT_FAIL
+    return EXIT_OK
+
+
+# ---------------------------------------------------------------------------
+# impact
+# ---------------------------------------------------------------------------
+def cmd_impact(args) -> int:
+    root = _root(args)
+    spec = load_spec(root)
+    if args.files:
+        changed = {str(f).replace("\\", "/") for f in args.files}
+    else:
+        base = args.base or "HEAD~1"
+        head = args.head or "HEAD"
+        out = _git(root, "diff", "--name-only", f"{base}...{head}")
+        changed = {line.strip().replace("\\", "/") for line in out.splitlines() if line.strip()}
+
+    adj: dict[str, set[str]] = {}
+    for edge in spec.edges:
+        a, b = edge.data.get("from"), edge.data.get("to")
+        adj.setdefault(a, set()).add(b)
+        adj.setdefault(b, set()).add(a)
+
+    frontier = {n.id for n in spec.nodes if _evidence_files(n) & changed}
+    visited = set(frontier)
+    for _ in range(max(0, args.depth)):
+        nxt: set[str] = set()
+        for node in frontier:
+            nxt |= adj.get(node, set())
+        frontier = nxt - visited
+        visited |= frontier
+
+    items: list[Violation] = []
+    for node in spec.nodes:
+        if node.id not in visited:
+            continue
+        related = [
+            n.id
+            for n in spec.nodes
+            if n.data.get("type") in {"case", "defect"} and node.id in adj.get(n.id, set())
+        ]
+        items.append(
+            Violation(
+                code="AFFECTED",
+                message=f"受影响（{len(related)} 条关联用例/缺陷）"
+                + (f": {', '.join(sorted(related)[:5])}" if related else ""),
+                subject_type="node",
+                subject_id=node.id,
+                evidence=[{"file": f} for f in sorted(_evidence_files(node) & changed)][:5],
+                severity="info",
+                blocking=False,
+            )
+        )
+
+    envelope = build_envelope(
+        command="impact",
+        items=items,
+        checked=len(changed),
+        degraded=spec.degraded,
+        root=str(root),
+        scope={"changed_only": True, "base": args.base, "head": args.head, "domains": []},
+        strict=False,
+        timestamp=not args.no_timestamp,
+        metrics={"changed_files": len(changed), "affected_nodes": len(visited)},
+    )
+    _emit(envelope, args.format, args.out)
+    return EXIT_OK
+
+
+# ---------------------------------------------------------------------------
+# parser
+# ---------------------------------------------------------------------------
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="kb", description=f"AssetKB · 资产层测试知识库 CLI v{__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    def add_common(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--root", default=".", help="仓库根（默认 .）")
+        p.add_argument("--format", choices=["json", "md"], default="json")
+        p.add_argument("--out", help="报告写入文件（默认 stdout）")
+        p.add_argument("--policy", help="policy 文件（默认 .kb/policy.yaml）")
+        p.add_argument("--strict", action="store_true", help="warning/degraded 也阻断")
+        p.add_argument("--no-timestamp", action="store_true", help="省略 generated_at，保证字节可 diff")
+
+    p_check = sub.add_parser("check", help="一致性门禁")
+    add_common(p_check)
+    p_check.add_argument("--changed-only", action="store_true")
+    p_check.add_argument("--base")
+    p_check.add_argument("--no-drift", action="store_true")
+    p_check.set_defaults(func=cmd_check)
+
+    p_build = sub.add_parser("build", help="抽取事实并生成 spec")
+    add_common(p_build)
+    p_build.add_argument("--domain", required=True)
+    p_build.add_argument("--openapi", nargs="*", default=[])
+    p_build.add_argument("--backend")
+    p_build.add_argument("--frontend")
+    p_build.add_argument("--traffic", nargs="*", default=[])
+    p_build.add_argument("--owner")
+    p_build.add_argument("--commit")
+    p_build.add_argument("--now")
+    p_build.add_argument("--write", action="store_true")
+    p_build.add_argument("--check", action="store_true")
+    p_build.set_defaults(func=cmd_build)
+
+    p_rec = sub.add_parser("reconcile", help="对账 / 腐烂检测")
+    add_common(p_rec)
+    p_rec.add_argument("--write", action="store_true")
+    p_rec.add_argument("--fail-on", help="逗号分隔的错误码，如 ORPHAN,UNLINKED")
+    p_rec.set_defaults(func=cmd_reconcile)
+
+    p_probe = sub.add_parser("probe", help="定位契约缺口探针（data-testid 补标清单）")
+    p_probe.add_argument("--frontend", required=True, help="前端源码根，如 ./frontend")
+    p_probe.add_argument("--out", default="reports/locator-gap.csv", help="输出 CSV 路径")
+    p_probe.add_argument("--format", choices=["csv", "md"], default="csv")
+    p_probe.add_argument("--max-p0", type=int, help="P0 缺口数超过该值则退出码 1（CI 门禁用）")
+    p_probe.set_defaults(func=cmd_probe)
+
+    p_imp = sub.add_parser("impact", help="变更影响面")
+    add_common(p_imp)
+    p_imp.add_argument("--base")
+    p_imp.add_argument("--head", default="HEAD")
+    p_imp.add_argument("--files", nargs="*")
+    p_imp.add_argument("--depth", type=int, default=2)
+    p_imp.set_defaults(func=cmd_impact)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    _reconfigure_streams()
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.func(args))
+    except UsageError as exc:
+        print(f"[usage] {exc}", file=sys.stderr)
+        return EXIT_USAGE
+    except FileNotFoundError as exc:
+        print(f"[error] {exc}", file=sys.stderr)
+        return EXIT_INTERNAL
+    except Exception as exc:  # noqa: BLE001 - CLI 兜底，保证退出码语义
+        import traceback
+
+        traceback.print_exc(file=sys.stderr)
+        print(f"[internal] {exc}", file=sys.stderr)
+        return EXIT_INTERNAL
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

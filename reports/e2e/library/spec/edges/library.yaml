@@ -1,0 +1,363 @@
+# 由 kb build 自动生成，请勿手工修改；人工校准写在 overrides/ 下。
+apiVersion: kb/v1
+kind: EdgeList
+metadata:
+  domain: library
+edges:
+- from: API-LIBRARY-DELETE-API-BOOKS-ID
+  to: EV-LIBRARY-DELETE-API-BOOKS-ID
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/BookController.java
+      line: 59
+      commit: '0000000'
+      snippet_hash: sha256:cb3e0f43482c882bf4e06b98976e4c5acf5b92d44a1e69dfcb11bc1df3d0685b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: API-LIBRARY-DELETE-API-MEMBERS-ID
+  to: EV-LIBRARY-DELETE-API-MEMBERS-ID
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/MemberController.java
+      line: 69
+      commit: '0000000'
+      snippet_hash: sha256:cb3e0f43482c882bf4e06b98976e4c5acf5b92d44a1e69dfcb11bc1df3d0685b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: API-LIBRARY-POST-API-BOOKS
+  to: EV-LIBRARY-POST-API-BOOKS
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/BookController.java
+      line: 47
+      commit: '0000000'
+      snippet_hash: sha256:ae1e50ed883c0b290ec2067d311c94a0ac769de627cde7dbb6535ae9beb2d63b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: API-LIBRARY-POST-API-LOANS
+  to: EV-LIBRARY-POST-API-LOANS
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/LoanController.java
+      line: 39
+      commit: '0000000'
+      snippet_hash: sha256:ae1e50ed883c0b290ec2067d311c94a0ac769de627cde7dbb6535ae9beb2d63b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: API-LIBRARY-POST-API-LOANS-ID-RENEW
+  to: EV-LIBRARY-POST-API-LOANS-ID-RENEW
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/LoanController.java
+      line: 51
+      commit: '0000000'
+      snippet_hash: sha256:b7214b312dc4f3a75334411bf34b18bff9d361b6c8c7482c8ce3dc766746b140
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: API-LIBRARY-POST-API-LOANS-ID-RETURN
+  to: EV-LIBRARY-POST-API-LOANS-ID-RETURN
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/LoanController.java
+      line: 45
+      commit: '0000000'
+      snippet_hash: sha256:aa46fe914007576668ef17fad27fb2ae812220ccf6dc4c83b56de7b9d55eb0a5
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: API-LIBRARY-POST-API-MEMBERS
+  to: EV-LIBRARY-POST-API-MEMBERS
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/MemberController.java
+      line: 57
+      commit: '0000000'
+      snippet_hash: sha256:ae1e50ed883c0b290ec2067d311c94a0ac769de627cde7dbb6535ae9beb2d63b
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: API-LIBRARY-PUT-API-BOOKS-ID
+  to: EV-LIBRARY-PUT-API-BOOKS-ID
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/BookController.java
+      line: 53
+      commit: '0000000'
+      snippet_hash: sha256:13443226c6b7cd775cd89a1d6e5f0ab4f49fb22b52a131c113f0709be3e62679
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: API-LIBRARY-PUT-API-MEMBERS-ID
+  to: EV-LIBRARY-PUT-API-MEMBERS-ID
+  predicate: IMPLEMENTS
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/backend/src/main/java/com/example/library/controller/MemberController.java
+      line: 63
+      commit: '0000000'
+      snippet_hash: sha256:13443226c6b7cd775cd89a1d6e5f0ab4f49fb22b52a131c113f0709be3e62679
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: LOC-LIBRARY-BOOKS-FILTERS-CATEGORY
+  to: PAGE-LIBRARY-BOOKSVIEW
+  predicate: LOCATES
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/BooksView.vue
+      line: 14
+      commit: '0000000'
+      snippet_hash: sha256:6b2ab9f7128ef8f9718f37a8f4d10a0b1ed4445d3318fe05efea02bb422879a5
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: LOC-LIBRARY-BOOKS-FILTERS-KEYWORD
+  to: PAGE-LIBRARY-BOOKSVIEW
+  predicate: LOCATES
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/BooksView.vue
+      line: 8
+      commit: '0000000'
+      snippet_hash: sha256:cb95febbe298b20f1ff7c5958ee902b45bdcb2630e4787a82e1fc104bb52fd14
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: LOC-LIBRARY-BOOKS-ROW-DELETE
+  to: PAGE-LIBRARY-BOOKSVIEW
+  predicate: LOCATES
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/BooksView.vue
+      line: 56
+      commit: '0000000'
+      snippet_hash: sha256:439a3729ec456bd4552ac14e0464b4f7df31692506e811285c5a65d1a9387ee8
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: LOC-LIBRARY-BOOKS-ROW-EDIT
+  to: PAGE-LIBRARY-BOOKSVIEW
+  predicate: LOCATES
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/BooksView.vue
+      line: 55
+      commit: '0000000'
+      snippet_hash: sha256:c98e44f428bde9453b7faeda4505d4feb2d868abc7e26aa1e95715c379268ead
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: LOC-LIBRARY-LOANS-ROW-RENEW
+  to: PAGE-LIBRARY-LOANSVIEW
+  predicate: LOCATES
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/LoansView.vue
+      line: 61
+      commit: '0000000'
+      snippet_hash: sha256:3360f8e94af6bf7996df17187c1851416d298faed0b5b314515bb00f7ab095da
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: LOC-LIBRARY-LOANS-ROW-RETURN
+  to: PAGE-LIBRARY-LOANSVIEW
+  predicate: LOCATES
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/LoansView.vue
+      line: 72
+      commit: '0000000'
+      snippet_hash: sha256:f68193097aa27fead6cc41707ae63ef7450c7799e7fdcddf56dc787f95e407e9
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: LOC-LIBRARY-LOANSVIEW-A11Y-1
+  to: PAGE-LIBRARY-LOANSVIEW
+  predicate: LOCATES
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/LoansView.vue
+      line: 12
+      commit: '0000000'
+      snippet_hash: sha256:9734b8eb242420db4ede9e5b75a8b180b46f48453982af579d1698756f7021e8
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: LOC-LIBRARY-MEMBERS-FILTERS-KEYWORD
+  to: PAGE-LIBRARY-MEMBERSVIEW
+  predicate: LOCATES
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/MembersView.vue
+      line: 8
+      commit: '0000000'
+      snippet_hash: sha256:8423f529a1b23c33ff4126742ab519b473dbfc55f3b617e17bf4d0784e4bd47f
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: LOC-LIBRARY-MEMBERS-FILTERS-STATUS
+  to: PAGE-LIBRARY-MEMBERSVIEW
+  predicate: LOCATES
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/MembersView.vue
+      line: 14
+      commit: '0000000'
+      snippet_hash: sha256:4c617763fdec3474709b672d0f948ca30afc80d8f135fb208746f16e99733307
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: LOC-LIBRARY-MEMBERS-ROW-DELETE
+  to: PAGE-LIBRARY-MEMBERSVIEW
+  predicate: LOCATES
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/MembersView.vue
+      line: 54
+      commit: '0000000'
+      snippet_hash: sha256:ba38deda63df2e4ce8bca754d3207023fb031f05f92a0ab85b264c8d2dd03c6d
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: LOC-LIBRARY-MEMBERS-ROW-DETAIL
+  to: PAGE-LIBRARY-MEMBERSVIEW
+  predicate: LOCATES
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/MembersView.vue
+      line: 52
+      commit: '0000000'
+      snippet_hash: sha256:ae85f0b449d9f5776bd85303064a2cc92fd18dfec5c26c42932ddbf55f58e9cb
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'
+- from: LOC-LIBRARY-MEMBERS-ROW-EDIT
+  to: PAGE-LIBRARY-MEMBERSVIEW
+  predicate: LOCATES
+  source:
+    kind: code
+    refs:
+    - ref_kind: code
+      file: F:/AI_Pro_04/frontend/src/views/MembersView.vue
+      line: 53
+      commit: '0000000'
+      snippet_hash: sha256:b535a25872d2007eebaee5fe6b77e2cc34e55f7d24a7ee70eb0c74c9997147d4
+  confidence: high
+  valid_from: '2026-12-06'
+  valid_to: null
+  status: active
+  version: 1
+  updated_at: '2026-12-06T14:14:14Z'

@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai4tests.dev/schema/report.schema.json",
+  "title": "KB CLI Report v1",
+  "description": "kb check / kb reconcile / kb impact 的 stdout 与报告文件统一信封。CI 消费此结构，不要消费人读文本。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "command", "status", "summary", "items"],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "command": {
+      "enum": ["build", "check", "reconcile", "impact"]
+    },
+    "status": {
+      "enum": ["pass", "warn", "fail", "degraded"]
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "root": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "changed_only": { "type": "boolean" },
+        "base": { "type": ["string", "null"] },
+        "head": { "type": ["string", "null"] },
+        "domains": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checked", "errors", "warnings"],
+      "properties": {
+        "checked": { "type": "integer", "minimum": 0 },
+        "errors": { "type": "integer", "minimum": 0 },
+        "warnings": { "type": "integer", "minimum": 0 },
+        "by_code": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": { "type": ["number", "integer", "null"] }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    },
+    "degraded_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "reason"],
+        "properties": {
+          "source": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "severity", "message", "subject"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[EW][0-9]{3}$|^ORPHAN$|^MISSING$|^STALE$|^UNLINKED$|^CONFLICT$|^LOW_CONFIDENCE$|^EXPIRED$|^AFFECTED$"
+        },
+        "severity": {
+          "enum": ["error", "warning", "info"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "subject": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "id"],
+          "properties": {
+            "type": {
+              "enum": ["node", "edge", "file", "requirement", "script", "case"]
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        "path": {
+          "type": "string"
+        },
+        "pointer": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "file": { "type": "string" },
+              "line": { "type": "integer", "minimum": 1 },
+              "url": { "type": "string" },
+              "sample_id": { "type": "string" },
+              "commit": { "type": "string" }
+            }
+          }
+        },
+        "hint": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "blocking": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    }
+  }
+}

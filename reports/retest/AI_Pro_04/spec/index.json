@@ -1,0 +1,146 @@
+{
+  "API-LIBRARY-DELETE-API-BOOKS-ID": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-DELETE-API-MEMBERS-ID": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-GET-API-BOOKS": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-GET-API-BOOKS-ID": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-GET-API-LOANS-STATUS-BORROWED-RETURNED-OVERDUE": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-GET-API-MEMBERS": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-GET-API-MEMBERS-ID": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-GET-API-MEMBERS-ID-LOANS": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-GET-API-STATS-OVERVIEW": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-POST-API-BOOKS": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-POST-API-LOANS": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-POST-API-LOANS-ID-RENEW": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-POST-API-LOANS-ID-RETURN": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-POST-API-MEMBERS": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-PUT-API-BOOKS-ID": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "API-LIBRARY-PUT-API-MEMBERS-ID": {
+    "file": "spec/nodes/library.yaml",
+    "type": "api"
+  },
+  "EV-LIBRARY-DELETE-API-BOOKS-ID": {
+    "file": "spec/nodes/library.yaml",
+    "type": "event"
+  },
+  "EV-LIBRARY-DELETE-API-MEMBERS-ID": {
+    "file": "spec/nodes/library.yaml",
+    "type": "event"
+  },
+  "EV-LIBRARY-POST-API-BOOKS": {
+    "file": "spec/nodes/library.yaml",
+    "type": "event"
+  },
+  "EV-LIBRARY-POST-API-LOANS": {
+    "file": "spec/nodes/library.yaml",
+    "type": "event"
+  },
+  "EV-LIBRARY-POST-API-LOANS-ID-RENEW": {
+    "file": "spec/nodes/library.yaml",
+    "type": "event"
+  },
+  "EV-LIBRARY-POST-API-LOANS-ID-RETURN": {
+    "file": "spec/nodes/library.yaml",
+    "type": "event"
+  },
+  "EV-LIBRARY-POST-API-MEMBERS": {
+    "file": "spec/nodes/library.yaml",
+    "type": "event"
+  },
+  "EV-LIBRARY-PUT-API-BOOKS-ID": {
+    "file": "spec/nodes/library.yaml",
+    "type": "event"
+  },
+  "EV-LIBRARY-PUT-API-MEMBERS-ID": {
+    "file": "spec/nodes/library.yaml",
+    "type": "event"
+  },
+  "LOC-LIBRARY-BASEMODAL-A11Y-1": {
+    "file": "spec/nodes/library.yaml",
+    "type": "locator"
+  },
+  "LOC-LIBRARY-TOASTHOST-A11Y-1": {
+    "file": "spec/nodes/library.yaml",
+    "type": "locator"
+  },
+  "PAGE-LIBRARY-BOOKSVIEW": {
+    "file": "spec/nodes/library.yaml",
+    "type": "page"
+  },
+  "PAGE-LIBRARY-DASHBOARDVIEW": {
+    "file": "spec/nodes/library.yaml",
+    "type": "page"
+  },
+  "PAGE-LIBRARY-LOANSVIEW": {
+    "file": "spec/nodes/library.yaml",
+    "type": "page"
+  },
+  "PAGE-LIBRARY-MEMBERSVIEW": {
+    "file": "spec/nodes/library.yaml",
+    "type": "page"
+  },
+  "ST-LIBRARY-BOOKCATEGORY": {
+    "file": "spec/nodes/library.yaml",
+    "type": "state"
+  },
+  "ST-LIBRARY-ERRORCODE": {
+    "file": "spec/nodes/library.yaml",
+    "type": "state"
+  },
+  "ST-LIBRARY-LOANSTATUS": {
+    "file": "spec/nodes/library.yaml",
+    "type": "state"
+  },
+  "ST-LIBRARY-MEMBERLEVEL": {
+    "file": "spec/nodes/library.yaml",
+    "type": "state"
+  },
+  "ST-LIBRARY-MEMBERSTATUS": {
+    "file": "spec/nodes/library.yaml",
+    "type": "state"
+  }
+}

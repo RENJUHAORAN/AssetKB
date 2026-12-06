@@ -1,0 +1,327 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai4tests.dev/schema/facts.schema.json",
+  "title": "KB Facts IR v1",
+  "description": "语言无关的抽取中间表示。适配器只产出 facts，不直接产出节点/边；节点与边由合成器按 registry 规则统一生成。这样新增一门语言 = 新增一个 adapter，核心不动。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "adapter", "repo", "facts"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "adapter": { "$ref": "#/$defs/adapter" },
+    "repo": { "$ref": "#/$defs/repo" },
+    "facts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/fact" }
+    },
+    "degraded": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "missing_capabilities": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "notes": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 300 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "adapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "language", "capabilities"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,39}$" },
+        "version": { "type": "string", "maxLength": 40 },
+        "language": { "enum": ["java", "python", "typescript", "javascript", "vue", "go", "kotlin", "csharp", "other"] },
+        "frameworks": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 40 }
+        },
+        "capabilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "本适配器实际能产出的事实种类，用于能力协商",
+          "items": { "$ref": "#/$defs/factKind" }
+        },
+        "coverage": {
+          "type": "object",
+          "description": "自评覆盖率 0~1：某类事实在仓库中被识别的比例",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "commit"],
+      "properties": {
+        "root": { "type": "string" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "branch": { "type": "string" },
+        "subprojects": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "factKind": {
+      "enum": [
+        "build_meta",
+        "dependency",
+        "code_unit",
+        "http_route",
+        "schema_def",
+        "db_table",
+        "state_enum",
+        "guard",
+        "async_channel",
+        "config_flag",
+        "ui_route",
+        "ui_locator",
+        "ui_call",
+        "doc_section",
+        "traffic_sample",
+        "test_case",
+        "test_script",
+        "defect_record"
+      ]
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fact_id", "kind", "confidence", "evidence", "attrs"],
+      "properties": {
+        "fact_id": {
+          "type": "string",
+          "pattern": "^[a-z_]+:[0-9a-f]{12}$",
+          "description": "稳定 ID = <kind>:<sha1(evidence+attrs)[:12]>。同输入必须同 ID（P1 确定性）"
+        },
+        "kind": { "$ref": "#/$defs/factKind" },
+        "subject_hint": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "id_seed"],
+          "properties": {
+            "type": { "$ref": "#/$defs/nodeType" },
+            "id_seed": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$",
+              "description": "语义名种子，由合成器拼成完整 node id（不含 domain/prefix）"
+            }
+          }
+        },
+        "source_symbol": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "原始符号全限定名，如 com.demo.OrderService#approve、app/routers/order.py:approve"
+        },
+        "confidence": { "enum": ["high", "medium", "low"] },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/ref" }
+        },
+        "attrs": { "type": "object", "maxProperties": 40 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "http_route" } }, "required": ["kind"] },
+          "then": {
+            "properties": {
+              "attrs": {
+                "required": ["method", "path", "framework"],
+                "properties": {
+                  "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"] },
+                  "path": { "type": "string", "pattern": "^/" },
+                  "framework": { "type": "string", "maxLength": 40 },
+                  "auth": { "type": ["string", "null"], "maxLength": 120 },
+                  "request_schema_ref": { "type": "string", "maxLength": 200 },
+                  "response_schema_ref": { "type": "string", "maxLength": 200 },
+                  "handler_ref": { "type": "string", "maxLength": 300 },
+                  "declared_in": { "type": "string", "maxLength": 300 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "schema_def" } }, "required": ["kind"] },
+          "then": {
+            "properties": {
+              "attrs": {
+                "required": ["name", "origin"],
+                "properties": {
+                  "name": { "type": "string", "maxLength": 200 },
+                  "origin": { "enum": ["openapi", "dto", "serializer", "model", "pydantic", "proto", "ddl"] },
+                  "fields": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["name", "type"],
+                      "properties": {
+                        "name": { "type": "string", "maxLength": 100 },
+                        "type": { "type": "string", "maxLength": 120 },
+                        "required": { "type": "boolean" },
+                        "constraints": { "type": "array", "items": { "type": "string", "maxLength": 120 } }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "ui_route" } }, "required": ["kind"] },
+          "then": {
+            "properties": {
+              "attrs": {
+                "required": ["path", "component"],
+                "properties": {
+                  "path": { "type": "string", "pattern": "^/" },
+                  "component": { "type": "string", "maxLength": 300 },
+                  "router": { "type": "string", "maxLength": 40 },
+                  "layout": { "type": ["string", "null"], "maxLength": 120 },
+                  "guards": { "type": "array", "items": { "type": "string", "maxLength": 120 } }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "ui_locator" } }, "required": ["kind"] },
+          "then": {
+            "properties": {
+              "attrs": {
+                "required": ["semantic_name", "selector", "selector_kind"],
+                "properties": {
+                  "semantic_name": { "type": "string", "minLength": 1, "maxLength": 120 },
+                  "selector": { "type": "string", "minLength": 1, "maxLength": 400 },
+                  "selector_kind": { "enum": ["testid", "role", "label", "text", "css", "xpath", "a11y"] },
+                  "page_route": { "type": ["string", "null"], "maxLength": 300 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "state_enum" } }, "required": ["kind"] },
+          "then": {
+            "properties": {
+              "attrs": {
+                "required": ["enum", "values"],
+                "properties": {
+                  "enum": { "type": "string", "maxLength": 200 },
+                  "values": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": { "type": "string", "maxLength": 80 }
+                  },
+                  "transitions": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["from", "to"],
+                      "properties": {
+                        "from": { "type": "string" },
+                        "to": { "type": "string" },
+                        "trigger": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "guard" } }, "required": ["kind"] },
+          "then": {
+            "properties": {
+              "attrs": {
+                "required": ["guard_kind", "expression"],
+                "properties": {
+                  "guard_kind": { "enum": ["auth", "state", "validation", "quota"] },
+                  "expression": { "type": "string", "maxLength": 500 },
+                  "applies_to": { "type": "string", "maxLength": 300 }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "traffic_sample" } }, "required": ["kind"] },
+          "then": {
+            "properties": {
+              "attrs": {
+                "required": ["endpoint", "sample_id"],
+                "properties": {
+                  "endpoint": { "type": "string", "maxLength": 300 },
+                  "sample_id": { "type": "string", "maxLength": 120 },
+                  "observed_status": { "type": "integer", "minimum": 100, "maximum": 599 },
+                  "observed_fields": { "type": "array", "items": { "type": "string", "maxLength": 120 } }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "nodeType": {
+      "enum": [
+        "system", "domain", "requirement", "resource", "event", "role", "state",
+        "api", "page", "locator", "case", "script", "dataset", "oracle",
+        "run", "defect", "glossary", "env"
+      ]
+    },
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref_kind"],
+      "properties": {
+        "ref_kind": { "enum": ["code", "openapi", "traffic", "doc", "ticket", "db", "manual"] },
+        "file": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "snippet_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "pointer": { "type": "string", "maxLength": 400 },
+        "url": { "type": "string", "format": "uri", "maxLength": 2000 },
+        "section": { "type": "string", "maxLength": 200 },
+        "sample_id": { "type": "string", "maxLength": 120 },
+        "captured_at": { "type": "string", "format": "date-time" },
+        "endpoint": { "type": "string", "maxLength": 300 },
+        "system": { "type": "string", "maxLength": 40 },
+        "key": { "type": "string", "maxLength": 80 },
+        "table": { "type": "string", "maxLength": 120 },
+        "by": { "type": "string", "maxLength": 80 },
+        "at": { "type": "string", "format": "date-time" },
+        "note": { "type": "string", "maxLength": 500 }
+      },
+      "allOf": [
+        { "if": { "properties": { "ref_kind": { "const": "code" } }, "required": ["ref_kind"] }, "then": { "required": ["file", "line"] } },
+        { "if": { "properties": { "ref_kind": { "const": "openapi" } }, "required": ["ref_kind"] }, "then": { "required": ["file", "pointer"] } },
+        { "if": { "properties": { "ref_kind": { "const": "traffic" } }, "required": ["ref_kind"] }, "then": { "required": ["sample_id", "captured_at"] } },
+        { "if": { "properties": { "ref_kind": { "const": "doc" } }, "required": ["ref_kind"] }, "then": { "required": ["url"] } },
+        { "if": { "properties": { "ref_kind": { "const": "ticket" } }, "required": ["ref_kind"] }, "then": { "required": ["system", "key"] } },
+        { "if": { "properties": { "ref_kind": { "const": "db" } }, "required": ["ref_kind"] }, "then": { "required": ["table"] } },
+        { "if": { "properties": { "ref_kind": { "const": "manual" } }, "required": ["ref_kind"] }, "then": { "required": ["by", "at"] } }
+      ]
+    }
+  }
+}

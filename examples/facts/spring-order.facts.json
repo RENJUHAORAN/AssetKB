@@ -1,0 +1,142 @@
+{
+  "schema_version": "1.0",
+  "adapter": {
+    "name": "spring",
+    "version": "0.4.2",
+    "language": "java",
+    "frameworks": ["spring-boot", "spring-mvc", "spring-security"],
+    "capabilities": ["http_route", "schema_def", "state_enum", "guard", "dependency"],
+    "coverage": {
+      "http_route": 0.96,
+      "guard": 0.82,
+      "state_enum": 0.9,
+      "schema_def": 0.88,
+      "dependency": 1.0
+    }
+  },
+  "repo": {
+    "root": "./services/order",
+    "commit": "9f2c1ab",
+    "branch": "main",
+    "subprojects": ["order-api", "order-domain"]
+  },
+  "facts": [
+    {
+      "fact_id": "http_route:3f81c2a9d047",
+      "kind": "http_route",
+      "subject_hint": { "type": "api", "id_seed": "ORDER-APPROVE" },
+      "source_symbol": "com.demo.order.OrderController#approve",
+      "confidence": "high",
+      "evidence": [
+        {
+          "ref_kind": "code",
+          "file": "src/main/java/com/demo/order/OrderController.java",
+          "line": 57,
+          "commit": "9f2c1ab",
+          "snippet_hash": "sha256:5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b"
+        }
+      ],
+      "attrs": {
+        "method": "POST",
+        "path": "/orders/{id}/approve",
+        "framework": "spring-mvc",
+        "auth": "hasRole('FINANCE')",
+        "handler_ref": "com.demo.order.OrderService#approve",
+        "declared_in": "OrderController"
+      }
+    },
+    {
+      "fact_id": "state_enum:8a1d4c7e22b9",
+      "kind": "state_enum",
+      "subject_hint": { "type": "state", "id_seed": "ORDER-STATUS" },
+      "source_symbol": "com.demo.order.OrderStatus",
+      "confidence": "high",
+      "evidence": [
+        {
+          "ref_kind": "code",
+          "file": "src/main/java/com/demo/order/OrderStatus.java",
+          "line": 8,
+          "commit": "9f2c1ab",
+          "snippet_hash": "sha256:1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d"
+        }
+      ],
+      "attrs": {
+        "enum": "OrderStatus",
+        "values": ["PENDING", "APPROVED", "REJECTED", "CANCELLED"],
+        "transitions": [
+          { "from": "PENDING", "to": "APPROVED", "trigger": "approve" },
+          { "from": "PENDING", "to": "REJECTED", "trigger": "reject" }
+        ]
+      }
+    },
+    {
+      "fact_id": "guard:5c9e0b71fa33",
+      "kind": "guard",
+      "subject_hint": { "type": "event", "id_seed": "ORDER-APPROVE" },
+      "source_symbol": "com.demo.order.OrderService#approve",
+      "confidence": "high",
+      "evidence": [
+        {
+          "ref_kind": "code",
+          "file": "src/main/java/com/demo/order/OrderService.java",
+          "line": 128,
+          "commit": "9f2c1ab",
+          "snippet_hash": "sha256:4f9c1a2b4f9c1a2b4f9c1a2b4f9c1a2b4f9c1a2b4f9c1a2b4f9c1a2b4f9c1a2b"
+        }
+      ],
+      "attrs": {
+        "guard_kind": "state",
+        "expression": "state == PENDING",
+        "applies_to": "com.demo.order.OrderService#approve"
+      }
+    },
+    {
+      "fact_id": "schema_def:7b2f90ac1d55",
+      "kind": "schema_def",
+      "subject_hint": { "type": "api", "id_seed": "ORDER-APPROVE-REQ" },
+      "source_symbol": "com.demo.order.dto.ApproveRequest",
+      "confidence": "medium",
+      "evidence": [
+        {
+          "ref_kind": "code",
+          "file": "src/main/java/com/demo/order/dto/ApproveRequest.java",
+          "line": 12,
+          "commit": "9f2c1ab",
+          "snippet_hash": "sha256:9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b"
+        }
+      ],
+      "attrs": {
+        "name": "ApproveRequest",
+        "origin": "dto",
+        "fields": [
+          { "name": "orderId", "type": "string", "required": true, "constraints": ["@NotBlank"] },
+          { "name": "remark", "type": "string", "required": false, "constraints": ["@Size(max=200)"] }
+        ]
+      }
+    },
+    {
+      "fact_id": "traffic_sample:2d41e6b8c9a0",
+      "kind": "traffic_sample",
+      "subject_hint": { "type": "api", "id_seed": "ORDER-APPROVE" },
+      "confidence": "high",
+      "evidence": [
+        {
+          "ref_kind": "traffic",
+          "sample_id": "cap-20260518-000731",
+          "captured_at": "2026-05-18T07:31:12Z",
+          "endpoint": "POST /orders/{id}/approve"
+        }
+      ],
+      "attrs": {
+        "endpoint": "POST /orders/{id}/approve",
+        "sample_id": "cap-20260518-000731",
+        "observed_status": 200,
+        "observed_fields": ["$.id", "$.state", "$.updatedAt"]
+      }
+    }
+  ],
+  "degraded": {
+    "missing_capabilities": ["async_channel"],
+    "notes": ["未发现 MQ 消费者；若存在 @KafkaListener 动态注册将无法识别"]
+  }
+}

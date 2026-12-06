@@ -1,0 +1,33 @@
+Subject: [PR-04] /loans 借阅管理：状态 tab + 续借/还书
+
+- loans-tab 用动态 testid，由业务枚举 tab.value 派生（非索引派生），符合 TESTID-GUIDE 的例外条款
+- 续借/还书用行内按钮的 class+disabled 组合定位（两处 class 相同，靠 :disabled 区分）
+- 影响文件 1 个，共 3 处改动
+
+diff --git a/frontend/src/views/LoansView.vue b/frontend/src/views/LoansView.vue
+--- a/frontend/src/views/LoansView.vue
++++ b/frontend/src/views/LoansView.vue
+@@ -9,6 +9,7 @@
+               :key="tab.value"
+               type="button"
+               class="tab"
++              :data-testid="`loans-tab-${tab.value || 'all'}`"
+               :class="{ 'tab-active': filters.status === tab.value }"
+               @click="switchTab(tab.value)"
+             >
+@@ -57,6 +58,7 @@
+                   v-if="loan.status !== 'RETURNED'"
+                   type="button"
+                   class="btn btn-sm btn-ghost"
++                  data-testid="loans-row-renew"
+                   :disabled="!loan.renewable"
+                   :title="loan.renewable ? '续借 7 天（每笔仅一次）' : '已续借或已逾期，不可续借'"
+                   @click="renew(loan)"
+@@ -67,6 +69,7 @@
+                   v-if="loan.status !== 'RETURNED'"
+                   type="button"
+                   class="btn btn-sm btn-primary"
++                  data-testid="loans-row-return"
+                   @click="giveBack(loan)"
+                 >
+                   还书
