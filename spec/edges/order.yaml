@@ -1,0 +1,94 @@
+# 示例：合法关系边集合
+# 边的主键 = from|predicate|to（推导得出，不落库）
+apiVersion: kb/v1
+kind: EdgeList
+metadata:
+  domain: order
+
+edges:
+  # 接口实现业务事件
+  - from: API-ORDER-APPROVE
+    to: EV-ORDER-APPROVE
+    predicate: IMPLEMENTS
+    source:
+      kind: code
+      refs:
+        - ref_kind: code
+          file: src/main/java/com/demo/order/OrderController.java
+          line: 57
+          commit: 9f2c1ab
+          snippet_hash: sha256:5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b
+    confidence: high
+    valid_from: "2026-03-01"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-05-18T08:30:00Z"
+
+  # 用例覆盖事件（覆盖率的唯一口径）
+  - from: CASE-ORDER-APPROVE-MAIN
+    to: EV-ORDER-APPROVE
+    predicate: COVERS
+    source:
+      kind: manual
+      refs:
+        - ref_kind: manual
+          by: zhang.qi
+          at: "2026-04-02T10:00:00Z"
+    confidence: high
+    valid_from: "2026-04-02"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-04-02T10:00:00Z"
+
+  # 判定规则作用于用例
+  - from: ORAC-ORDER-APPROVE-STATE
+    to: CASE-ORDER-APPROVE-MAIN
+    predicate: ASSERTS
+    source:
+      kind: manual
+      refs:
+        - ref_kind: manual
+          by: zhang.qi
+          at: "2026-04-02T10:00:00Z"
+    confidence: high
+    valid_from: "2026-04-02"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-04-02T10:00:00Z"
+
+  # 事件派生自需求（需求 -> 业务事件，血缘可追溯）
+  - from: EV-ORDER-APPROVE
+    to: REQ-ORDER-APPROVE
+    predicate: DERIVED_FROM
+    source:
+      kind: ticket
+      refs:
+        - ref_kind: ticket
+          system: jira
+          key: ORDER-1024
+    confidence: high
+    valid_from: "2026-03-02"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-03-02T09:00:00Z"
+
+  # 用例派生自需求（血缘，禁止跳级）
+  - from: CASE-ORDER-APPROVE-MAIN
+    to: REQ-ORDER-APPROVE
+    predicate: DERIVED_FROM
+    source:
+      kind: manual
+      refs:
+        - ref_kind: manual
+          by: zhang.qi
+          at: "2026-04-02T10:00:00Z"
+    confidence: medium
+    valid_from: "2026-04-02"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-04-02T10:00:00Z"

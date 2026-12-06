@@ -1,0 +1,15 @@
+﻿page,component,element,line,kind,reason,urgency,suggested_testid,file
+(unrouted:BaseModal),BaseModal,div,3,custom,<div> 充当可交互元素，无 role 也无 testid,P0,basemodal-div,src/components/BaseModal.vue
+(unrouted:ToastHost),ToastHost,button,7,vfor,v-for 内重复元素，需 testid + 行限定,P0,toasthost-close,src/components/ToastHost.vue
+/books,BooksView,button,54,vfor,v-for 内重复元素，需 testid + 行限定,P0,books-edit,src/views/BooksView.vue
+/books,BooksView,button,55,vfor,v-for 内重复元素，需 testid + 行限定,P0,books-delete,src/views/BooksView.vue
+/loans,LoansView,button,7,vfor,v-for 内重复元素，需 testid + 行限定,P0,loans-tab-label,src/views/LoansView.vue
+/loans,LoansView,button,56,vfor,v-for 内重复元素，需 testid + 行限定,P0,loans-renew,src/views/LoansView.vue
+/loans,LoansView,button,66,vfor,v-for 内重复元素，需 testid + 行限定,P0,loans-return,src/views/LoansView.vue
+/members,MembersView,button,51,vfor,v-for 内重复元素，需 testid + 行限定,P0,members-detail,src/views/MembersView.vue
+/members,MembersView,button,52,vfor,v-for 内重复元素，需 testid + 行限定,P0,members-edit,src/views/MembersView.vue
+/members,MembersView,button,53,vfor,v-for 内重复元素，需 testid + 行限定,P0,members-delete,src/views/MembersView.vue
+/books,BooksView,input,6,native,<input> 无 label[for]/aria-label，也无 testid,P1,books-filters-keyword,src/views/BooksView.vue
+/books,BooksView,select,13,native,<select> 无 label[for]/aria-label，也无 testid,P1,books-filters-category,src/views/BooksView.vue
+/members,MembersView,input,6,native,<input> 无 label[for]/aria-label，也无 testid,P1,members-filters-keyword,src/views/MembersView.vue
+/members,MembersView,select,13,native,<select> 无 label[for]/aria-label，也无 testid,P1,members-filters-status,src/views/MembersView.vue

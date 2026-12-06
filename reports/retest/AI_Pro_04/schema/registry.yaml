@@ -1,0 +1,262 @@
+# =============================================================================
+# 资产层知识库 · 类型注册表 (registry)  v1.0
+# -----------------------------------------------------------------------------
+# 职责分工：
+#   *.schema.json  -> 只管「结构」（字段类型/必填/枚举/条件约束）
+#   registry.yaml  -> 只管「语义」（ID 前缀、必备 props、边端点类型合法性）
+#   kb check       -> 同时执行两者，并做跨文件一致性校验
+# 改这个文件 = 改契约。任何变更必须走评审，并同步 spec_version。
+# =============================================================================
+
+registry_version: "1.0"
+
+# -----------------------------------------------------------------------------
+# 1. 节点类型
+#    prefix      : ID 前缀，必须与 schema 的 id 正则一致
+#    props_required / props_optional : 该类型的业务属性
+#    evidence    : 允许的 source.kind（manual 表示允许人工录入）
+# -----------------------------------------------------------------------------
+node_types:
+
+  system:
+    prefix: SYS
+    desc: 系统 / 应用 / 服务边界
+    props_required: [repo]
+    props_optional: [tier, owner_org, runtime]
+    evidence: [code, doc, manual]
+
+  domain:
+    prefix: DOM
+    desc: 业务域（模块级边界，用于权限与检索过滤）
+    props_required: [domain_code]
+    props_optional: [bounded_context, upstream, downstream]
+    evidence: [code, doc, manual]
+
+  requirement:
+    prefix: REQ
+    desc: 需求点（最小可追踪单元，非整篇 PRD）
+    props_required: [acceptance_criteria]
+    props_optional: [priority, risk, source_doc, release]
+    evidence: [doc, ticket, manual]
+
+  resource:
+    prefix: RES
+    desc: 业务资源 / 实体（REA 中的 R）
+    props_required: [table_or_store]
+    props_optional: [invariants, retention]
+    evidence: [code, db, doc]
+
+  event:
+    prefix: EV
+    desc: 业务事件 / 用例级操作（REA 中的 E）
+    props_required: [trigger]
+    props_optional: [guard, role, idempotent, side_effects]
+    evidence: [code, openapi, doc, manual]
+
+  role:
+    prefix: ROLE
+    desc: 角色 / 权限主体
+    props_required: [authz_model]
+    props_optional: [scope, inherits]
+    evidence: [code, doc]
+
+  state:
+    prefix: ST
+    desc: 状态 / 状态机节点
+    props_required: [machine]
+    props_optional: [terminal, transitions]
+    evidence: [code, doc]
+
+  api:
+    prefix: API
+    desc: 接口（HTTP / RPC / MQ），契约级资产
+    props_required: [method, path]
+    props_optional: [request_schema, response_schema, auth, rate_limit, owner_service]
+    evidence: [openapi, code, traffic]
+
+  page:
+    prefix: PAGE
+    desc: 页面 / 视图（前端可寻址单元）
+    props_required: [route]
+    props_optional: [layout, entry_conditions, auth]
+    evidence: [code, manual]
+
+  locator:
+    prefix: LOC
+    desc: 元素定位契约（语义名 -> 选择器）
+    props_required: [semantic_name, selector]
+    props_optional: [page_route, stable_since, fallback]
+    evidence: [code, manual]
+
+  case:
+    prefix: CASE
+    desc: 测试用例
+    props_required: [priority]
+    props_optional: [kind, level, precondition, steps, expected, data_refs]
+    evidence: [manual, ticket, doc]
+
+  script:
+    prefix: SCRIPT
+    desc: 可执行脚本（代码产物，必须能重复生成或可评审）
+    props_required: [path, framework]
+    props_optional: [entrypoint, generated, generator_version]
+    evidence: [code, manual]
+
+  dataset:
+    prefix: DATA
+    desc: 测试数据集 / 造数声明
+    props_required: [schema_ref]
+    props_optional: [generator, pii, volume]
+    evidence: [manual, code]
+
+  oracle:
+    prefix: ORAC
+    desc: 判定规则（断言 / 快照 / 契约校验 / 差分 / 视觉）
+    props_required: [kind]
+    props_optional: [tolerance, baseline_ref, fields]
+    evidence: [manual, code]
+
+  run:
+    prefix: RUN
+    desc: 一次执行记录（结果摘要，原始日志放对象存储）
+    props_required: [result, started_at]
+    props_optional: [duration_ms, env, commit, log_ref, attempt]
+    evidence: [code, ticket]
+
+  defect:
+    prefix: DEF
+    desc: 缺陷 / 事故
+    props_required: [severity]
+    props_optional: [root_cause, detected_by, fixed_in, escape, mttr_min]
+    evidence: [ticket, manual]
+
+  glossary:
+    prefix: TERM
+    desc: 业务术语（中文名 <-> 实体/字段/页面 的映射）
+    props_required: [term]
+    props_optional: [synonyms, definition, owner_domain]
+    evidence: [doc, manual]
+
+  env:
+    prefix: ENV
+    desc: 环境 / 依赖拓扑
+    props_required: [tier]
+    props_optional: [base_url, dependencies, data_policy, isolation]
+    evidence: [manual, code]
+
+# -----------------------------------------------------------------------------
+# 2. 关系谓词
+#    from / to : 允许的节点类型（kb check 的 E005 依据）
+#    所有端点都支持 any = 任意类型
+# -----------------------------------------------------------------------------
+predicates:
+
+  # --- 业务模型 ---
+  TRIGGERS:      {from: [event], to: [event],        desc: 事件串联（流程编排）}
+  READS:         {from: [event], to: [resource],     desc: 事件读取资源}
+  WRITES:        {from: [event], to: [resource],     desc: 事件写入资源}
+  GUARDS:        {from: [state], to: [event],        desc: 状态守卫前置条件}
+  AUTHORIZES:    {from: [role],  to: [event],        desc: 角色可执行该事件}
+
+  # --- 实现映射（骨架层，决定「该测什么」）---
+  IMPLEMENTS:    {from: [api],   to: [event],        desc: 接口实现某业务事件}
+  RENDERS:       {from: [page],  to: [event],        desc: 页面承载某业务事件}
+  CALLS:         {from: [page],  to: [api],          desc: 前端调用后端接口}
+  LOCATES:       {from: [locator], to: [page],       desc: 定位器属于某页面}
+  DEPENDS_ON:    {from: [env],   to: [api, system],  desc: 环境依赖}
+  BELONGS_TO:    {from: [any],   to: [system, domain], desc: 归属}
+
+  # --- 测试资产 ---
+  COVERS:        {from: [case],  to: [requirement, event, api, page, state],
+                   desc: 用例覆盖对象（覆盖率的唯一口径）}
+  DERIVED_FROM:  {from: [case, script, api, page, requirement, locator, event],
+                   to:   [requirement, event, api, page, doc],
+                   desc: 派生来源（血缘，禁止跨级跳跃）}
+  EXECUTES:      {from: [script], to: [case],        desc: 脚本实现用例}
+  USES_DATA:     {from: [case],  to: [dataset],      desc: 用例使用数据集}
+  ASSERTS:       {from: [oracle], to: [case, script], desc: 判定规则作用于用例/脚本}
+
+  # --- 反馈层 ---
+  RAN_AS:        {from: [run],    to: [script],      desc: 执行记录对应脚本}
+  FAILED_IN:     {from: [defect], to: [run],         desc: 缺陷由某次执行暴露}
+  CAUSED_BY:     {from: [defect], to: [event, api, page, resource, locator],
+                   desc: 缺陷根因归属}
+  REGRESSES:     {from: [case],   to: [defect],      desc: 用例用于回归该缺陷}
+  REFERS_TO:     {from: [glossary], to: [any],       desc: 术语指向业务实体}
+
+# -----------------------------------------------------------------------------
+# 3. ID 规范（kb check 的 E003 依据）
+# -----------------------------------------------------------------------------
+id_rules:
+  pattern: "^<PREFIX>-<DOMAIN>-<SEMANTIC>[-NN]$"
+  regex: '^[A-Z]{2,10}(-[A-Z][A-Z0-9]*)+(-[0-9]{1,3})?$'
+  rules:
+    - 全大写，禁止小写、下划线、中文、点号
+    - DOMAIN 段 = domain 字段的大写形式（order -> ORDER），必须能反查
+    - 首段必须等于 node_types.<type>.prefix
+    - 末尾允许 -NN 序号（同名不同实例），序号最多 3 位
+    - 永不复用已废弃 ID；废弃只能改 status，不能删号
+    - 外部系统 ID 只放 external_ids[{system,key}]，禁止拼进 id
+
+# -----------------------------------------------------------------------------
+# 4. 证据规则（kb check 的 E002 / W106 依据）
+# -----------------------------------------------------------------------------
+evidence_rules:
+  min_refs: 1
+  strong_ref_kinds: [code, openapi, traffic, db]
+  weak_ref_kinds: [doc, ticket, manual]
+  # 只有这些类型必须持有强证据；用例/oracle/需求/术语以人工确认为权威来源
+  strong_required_types: [api, event, resource, page, locator, state, role, system, env, domain]
+  rules:
+    - 无证据不入库：source.refs 至少 1 条，且必须能定位（file+line / url+section / sample_id）
+    - 仅 weak 证据的强证据型节点，confidence 不得为 high（E002）
+    - 代码类证据必须带 snippet_hash，缺省记 W106
+    - 证据跨版本失效视为漂移（E006），不是删除
+
+# -----------------------------------------------------------------------------
+# 5. 冲突裁决优先级（kb check 的 E008 / reconcile CONFLICT 依据）
+# -----------------------------------------------------------------------------
+source_precedence:
+  - openapi
+  - code
+  - traffic
+  - db
+  - ticket
+  - doc
+  - manual
+
+# -----------------------------------------------------------------------------
+# 6. 合成规则（facts -> nodes/edges）
+#    真正的建模只在这里发生一次；适配器只产 facts。
+#    声明式部分：事实种类 -> 节点类型、按字段相等建立边；
+#    需要额外语义的（事件/角色/覆盖）在 kb/synth.py 中用显式规则实现并单测。
+# -----------------------------------------------------------------------------
+synthesis:
+  fact_to_node:
+    http_route: api
+    ui_route: page
+    ui_locator: locator
+    state_enum: state
+    test_case: case
+    test_script: script
+    doc_section: requirement
+    defect_record: defect
+    async_channel: event
+
+  edge_rules:
+    - predicate: LOCATES
+      from_fact: ui_locator
+      from_key: page_route
+      to_fact: ui_route
+      to_key: path
+    - predicate: CALLS
+      from_fact: ui_call
+      from_key: url
+      to_fact: http_route
+      to_key: path
+      also: [[method, method]]
+    - predicate: REGRESSES
+      from_fact: test_case
+      from_key: regresses
+      to_fact: defect_record
+      to_key: defect_seed

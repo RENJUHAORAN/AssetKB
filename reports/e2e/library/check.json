@@ -1,0 +1,217 @@
+{
+  "schema_version": "1.0",
+  "command": "check",
+  "status": "warn",
+  "root": "F:\\AI4TESTS\\reports\\e2e\\library",
+  "scope": {
+    "changed_only": false,
+    "base": null,
+    "head": null,
+    "domains": []
+  },
+  "summary": {
+    "checked": 71,
+    "errors": 0,
+    "warnings": 17,
+    "by_code": {
+      "W107": 17
+    },
+    "metrics": {
+      "drift_checked": 91,
+      "drift_drifted": 0,
+      "drift_unverifiable": 0,
+      "evidence_completeness": 1.0,
+      "low_confidence_ratio": 0.0
+    }
+  },
+  "items": [
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "API-LIBRARY-GET-API-BOOKS"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "API-LIBRARY-GET-API-BOOKS-ID"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "API-LIBRARY-GET-API-LOANS"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "API-LIBRARY-GET-API-MEMBERS"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "API-LIBRARY-GET-API-MEMBERS-ID"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "API-LIBRARY-GET-API-MEMBERS-ID-LOANS"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "API-LIBRARY-GET-API-STATS-OVERVIEW"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "LOC-LIBRARY-BASEMODAL-A11Y-1"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "LOC-LIBRARY-MODAL-MASK"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "LOC-LIBRARY-TOAST-CLOSE"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "LOC-LIBRARY-TOASTHOST-A11Y-1"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "PAGE-LIBRARY-DASHBOARDVIEW"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "ST-LIBRARY-BOOKCATEGORY"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "ST-LIBRARY-ERRORCODE"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "ST-LIBRARY-LOANSTATUS"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "ST-LIBRARY-MEMBERLEVEL"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    },
+    {
+      "code": "W107",
+      "severity": "warning",
+      "message": "孤立资产：无任何入边/出边",
+      "subject": {
+        "type": "node",
+        "id": "ST-LIBRARY-MEMBERSTATUS"
+      },
+      "path": "spec/nodes/library.yaml",
+      "blocking": false
+    }
+  ],
+  "degraded_sources": []
+}

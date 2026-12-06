@@ -1,0 +1,75 @@
+name: locator-contract
+
+# 定位契约门禁（可选工作流）
+#
+# 这是个「可复用模板」：本仓（AssetKB 工具库）没有前端源码，
+# 所以默认**不运行**；当你在目标仓里复制它、并把 KB_FRONTEND 指向真实前端目录后，
+# 把下面的 `if` 条件删掉或改成 `if: true` 即可启用。
+#
+# 在目标仓里启用前必须设置：
+#   - 仓库变量 KB_MAX_P0（当前 P0 缺口基线，只准降不准升）
+#   - 环境变量/变量 KB_FRONTEND（前端源码目录，默认 frontend/src）
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  gate:
+    # 默认关闭：本仓没有 frontend/src，跑起来只会红
+    # 目标仓使用时可改为： if: ${{ vars.KB_FRONTEND != '' }}
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 确认前端目录存在
+        run: |
+          FRONTEND="${{ vars.KB_FRONTEND || 'frontend/src' }}"
+          if [ ! -d "$FRONTEND" ]; then
+            echo "::error::KB_FRONTEND 指向的目录不存在: $FRONTEND"
+            echo "请在仓库变量里设置 KB_FRONTEND，或确认已 cd 到正确的仓库"
+            exit 1
+          fi
+
+      # 门禁 2（核心）：P0 定位缺口数不增长
+      - name: P0 缺口不增长
+        run: |
+          python -m kb probe \
+            --frontend "${{ vars.KB_FRONTEND || 'frontend/src' }}" \
+            --out locator-gap.csv \
+            --max-p0 "${{ vars.KB_MAX_P0 || 0 }}"
+
+      # 门禁 1：testid 字面量总数不回退
+      - name: testid 数量不回退
+        if: github.event_name == 'pull_request'
+        run: |
+          FRONTEND="${{ vars.KB_FRONTEND || 'frontend/src' }}"
+          before=$(git show "${{ github.event.pull_request.base.sha }}:$FRONTEND" 2>/dev/null \
+            | grep -ro 'data-testid="[^"]*"' | sort -u | wc -l || echo 0)
+          after=$(grep -ro 'data-testid="[^"]*"' "$FRONTEND" 2>/dev/null | sort -u | wc -l || echo 0)
+          echo "testid literal count: before=$before after=$after"
+          if [ "$after" -lt "$before" ]; then
+            echo "::error::testid 数量从 $before 降到 $after，不允许删减定位契约"
+            exit 1
+          fi
+
+      - name: Upload locator gap report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: locator-gap
+          path: locator-gap.csv
+          if-no-files-found: warn

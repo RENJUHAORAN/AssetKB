@@ -1,0 +1,26 @@
+# 提交前快路径：只跑 schema + ID + 悬空检查（<2s），完整校验留给 CI
+# 启用：pip install pre-commit && pre-commit install
+repos:
+  - repo: local
+    hooks:
+      # 全量 check（不吃 git diff，未在 git 仓或浅克隆下也能跑）
+      - id: kb-check-fast
+        name: kb check (schema/id/dangling/drift)
+        entry: python -m kb check --no-timestamp
+        language: system
+        files: ^(spec|overrides)/.*\.ya?ml$
+        pass_filenames: false
+
+      - id: kb-contract
+        name: kb contract self-test
+        entry: python tests/validate_contract.py
+        language: system
+        files: ^(schema|spec|tests/fixtures)/.*
+        pass_filenames: false
+
+      - id: kb-docs-consistency
+        name: kb docs consistency guard
+        entry: python -m pytest tests/test_docs_consistency.py -o addopts= -q
+        language: system
+        files: ^(docs|README\.md|schema|tests)/.*
+        pass_filenames: false

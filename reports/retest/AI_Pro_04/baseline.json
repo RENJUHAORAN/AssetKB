@@ -1,0 +1,111 @@
+{
+  "repo": "F:/AI_Pro_04",
+  "commit": "6e58d4d",
+  "kind": "baseline (adapters unmodified)",
+  "build": {
+    "exit_code": 4,
+    "status": "degraded",
+    "facts": 34,
+    "nodes": 36,
+    "edges": 9,
+    "skipped": 0,
+    "degraded": [
+      {
+        "source": "spring",
+        "reason": "未从代码中推导出 BookCategory 的状态迁移"
+      },
+      {
+        "source": "spring",
+        "reason": "未从代码中推导出 ErrorCode 的状态迁移"
+      },
+      {
+        "source": "spring",
+        "reason": "未从代码中推导出 LoanStatus 的状态迁移"
+      },
+      {
+        "source": "spring",
+        "reason": "未从代码中推导出 MemberLevel 的状态迁移"
+      },
+      {
+        "source": "spring",
+        "reason": "未从代码中推导出 MemberStatus 的状态迁移"
+      },
+      {
+        "source": "vue",
+        "reason": "decimal.js: 读取失败 [Errno 13] Permission denied: 'F:\\\\AI_Pro_04\\\\frontend\\\\node_modules\\\\decimal.js'"
+      }
+    ]
+  },
+  "spec": {
+    "nodes_by_type": {
+      "api": 16,
+      "event": 9,
+      "locator": 2,
+      "page": 4,
+      "state": 5
+    },
+    "edges_by_predicate": {
+      "IMPLEMENTS": 9
+    },
+    "node_ids": [
+      "API-LIBRARY-DELETE-API-BOOKS-ID",
+      "API-LIBRARY-DELETE-API-MEMBERS-ID",
+      "API-LIBRARY-GET-API-BOOKS",
+      "API-LIBRARY-GET-API-BOOKS-ID",
+      "API-LIBRARY-GET-API-LOANS-STATUS-BORROWED-RETURNED-OVERDUE",
+      "API-LIBRARY-GET-API-MEMBERS",
+      "API-LIBRARY-GET-API-MEMBERS-ID",
+      "API-LIBRARY-GET-API-MEMBERS-ID-LOANS",
+      "API-LIBRARY-GET-API-STATS-OVERVIEW",
+      "API-LIBRARY-POST-API-BOOKS",
+      "API-LIBRARY-POST-API-LOANS",
+      "API-LIBRARY-POST-API-LOANS-ID-RENEW",
+      "API-LIBRARY-POST-API-LOANS-ID-RETURN",
+      "API-LIBRARY-POST-API-MEMBERS",
+      "API-LIBRARY-PUT-API-BOOKS-ID",
+      "API-LIBRARY-PUT-API-MEMBERS-ID",
+      "EV-LIBRARY-DELETE-API-BOOKS-ID",
+      "EV-LIBRARY-DELETE-API-MEMBERS-ID",
+      "EV-LIBRARY-POST-API-BOOKS",
+      "EV-LIBRARY-POST-API-LOANS",
+      "EV-LIBRARY-POST-API-LOANS-ID-RENEW",
+      "EV-LIBRARY-POST-API-LOANS-ID-RETURN",
+      "EV-LIBRARY-POST-API-MEMBERS",
+      "EV-LIBRARY-PUT-API-BOOKS-ID",
+      "EV-LIBRARY-PUT-API-MEMBERS-ID",
+      "LOC-LIBRARY-BASEMODAL-A11Y-1",
+      "LOC-LIBRARY-TOASTHOST-A11Y-1",
+      "PAGE-LIBRARY-BOOKSVIEW",
+      "PAGE-LIBRARY-DASHBOARDVIEW",
+      "PAGE-LIBRARY-LOANSVIEW",
+      "PAGE-LIBRARY-MEMBERSVIEW",
+      "ST-LIBRARY-BOOKCATEGORY",
+      "ST-LIBRARY-ERRORCODE",
+      "ST-LIBRARY-LOANSTATUS",
+      "ST-LIBRARY-MEMBERLEVEL",
+      "ST-LIBRARY-MEMBERSTATUS"
+    ]
+  },
+  "facts_by_kind": {
+    "spring": {
+      "http_route": 16,
+      "schema_def": 7,
+      "state_enum": 5
+    },
+    "vue": {
+      "ui_locator": 2,
+      "ui_route": 4
+    }
+  },
+  "samples": {
+    "api_route": 18,
+    "dto_field": 10,
+    "guard": 4,
+    "locator": 2,
+    "state": 6,
+    "ui_call": 6,
+    "ui_route": 4
+  },
+  "auto_filled_rows": "12",
+  "pending_human_rows": "38"
+}

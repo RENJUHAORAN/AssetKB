@@ -1,0 +1,716 @@
+{
+  "generated_from": "F:\\AI_Pro_04",
+  "api": [
+    {
+      "id": "API-01",
+      "method": "GET",
+      "path": "/api/books",
+      "source": "docs/API.md:74"
+    },
+    {
+      "id": "API-02",
+      "method": "GET",
+      "path": "/api/books/{id}",
+      "source": "docs/API.md:118"
+    },
+    {
+      "id": "API-03",
+      "method": "POST",
+      "path": "/api/books",
+      "source": "docs/API.md:122"
+    },
+    {
+      "id": "API-04",
+      "method": "PUT",
+      "path": "/api/books/{id}",
+      "source": "docs/API.md:142"
+    },
+    {
+      "id": "API-05",
+      "method": "DELETE",
+      "path": "/api/books/{id}",
+      "source": "docs/API.md:148"
+    },
+    {
+      "id": "API-06",
+      "method": "GET",
+      "path": "/api/members",
+      "source": "docs/API.md:156"
+    },
+    {
+      "id": "API-07",
+      "method": "GET",
+      "path": "/api/members/{id}",
+      "source": "docs/API.md:182"
+    },
+    {
+      "id": "API-08",
+      "method": "GET",
+      "path": "/api/members/{id}/loans",
+      "source": "docs/API.md:186"
+    },
+    {
+      "id": "API-09",
+      "method": "POST",
+      "path": "/api/members",
+      "source": "docs/API.md:190"
+    },
+    {
+      "id": "API-10",
+      "method": "PUT",
+      "path": "/api/members/{id}",
+      "source": "docs/API.md:206"
+    },
+    {
+      "id": "API-11",
+      "method": "DELETE",
+      "path": "/api/members/{id}",
+      "source": "docs/API.md:210"
+    },
+    {
+      "id": "API-12",
+      "method": "GET",
+      "path": "/api/loans",
+      "source": "docs/API.md:218"
+    },
+    {
+      "id": "API-13",
+      "method": "POST",
+      "path": "/api/loans",
+      "source": "docs/API.md:255"
+    },
+    {
+      "id": "API-14",
+      "method": "POST",
+      "path": "/api/loans/{id}/return",
+      "source": "docs/API.md:264"
+    },
+    {
+      "id": "API-15",
+      "method": "POST",
+      "path": "/api/loans/{id}/renew",
+      "source": "docs/API.md:270"
+    },
+    {
+      "id": "API-16",
+      "method": "GET",
+      "path": "/api/stats/overview",
+      "source": "docs/API.md:278"
+    }
+  ],
+  "routes": [
+    {
+      "id": "ROUTE-01",
+      "path": "/",
+      "component": "DashboardView",
+      "source": "src/router/index.js:5"
+    },
+    {
+      "id": "ROUTE-02",
+      "path": "/books",
+      "component": "BooksView",
+      "source": "src/router/index.js:11"
+    },
+    {
+      "id": "ROUTE-03",
+      "path": "/members",
+      "component": "MembersView",
+      "source": "src/router/index.js:17"
+    },
+    {
+      "id": "ROUTE-04",
+      "path": "/loans",
+      "component": "LoansView",
+      "source": "src/router/index.js:23"
+    }
+  ],
+  "dtos": {
+    "ApiResponse": {
+      "fields": [
+        {
+          "name": "code",
+          "type": "int",
+          "line": 21
+        },
+        {
+          "name": "message",
+          "type": "String",
+          "line": 22
+        },
+        {
+          "name": "data",
+          "type": "T",
+          "line": 23
+        },
+        {
+          "name": "timestamp",
+          "type": "LocalDateTime",
+          "line": 24
+        }
+      ],
+      "file": "backend/src/main/java/com/example/library/common/ApiResponse.java",
+      "line": 19
+    },
+    "BookRequest": {
+      "fields": [
+        {
+          "name": "isbn",
+          "type": "String",
+          "line": 22
+        },
+        {
+          "name": "title",
+          "type": "String",
+          "line": 26
+        },
+        {
+          "name": "author",
+          "type": "String",
+          "line": 30
+        },
+        {
+          "name": "category",
+          "type": "String",
+          "line": 33
+        },
+        {
+          "name": "publisher",
+          "type": "String",
+          "line": 36
+        },
+        {
+          "name": "publishYear",
+          "type": "Integer",
+          "line": 40
+        },
+        {
+          "name": "totalCopies",
+          "type": "Integer",
+          "line": 45
+        },
+        {
+          "name": "description",
+          "type": "String",
+          "line": 48
+        }
+      ],
+      "file": "backend/src/main/java/com/example/library/dto/BookRequest.java",
+      "line": 18
+    },
+    "BookResponse": {
+      "fields": [
+        {
+          "name": "id",
+          "type": "Long",
+          "line": 12
+        },
+        {
+          "name": "isbn",
+          "type": "String",
+          "line": 13
+        },
+        {
+          "name": "title",
+          "type": "String",
+          "line": 14
+        },
+        {
+          "name": "author",
+          "type": "String",
+          "line": 15
+        },
+        {
+          "name": "category",
+          "type": "String",
+          "line": 16
+        },
+        {
+          "name": "categoryLabel",
+          "type": "String",
+          "line": 17
+        },
+        {
+          "name": "publisher",
+          "type": "String",
+          "line": 18
+        },
+        {
+          "name": "publishYear",
+          "type": "Integer",
+          "line": 19
+        },
+        {
+          "name": "totalCopies",
+          "type": "Integer",
+          "line": 20
+        },
+        {
+          "name": "availableCopies",
+          "type": "Integer",
+          "line": 21
+        },
+        {
+          "name": "borrowedCopies",
+          "type": "Integer",
+          "line": 22
+        },
+        {
+          "name": "description",
+          "type": "String",
+          "line": 23
+        },
+        {
+          "name": "createdAt",
+          "type": "LocalDateTime",
+          "line": 24
+        }
+      ],
+      "file": "backend/src/main/java/com/example/library/dto/BookResponse.java",
+      "line": 10
+    },
+    "BorrowRequest": {
+      "fields": [
+        {
+          "name": "bookId",
+          "type": "Long",
+          "line": 16
+        },
+        {
+          "name": "memberId",
+          "type": "Long",
+          "line": 19
+        }
+      ],
+      "file": "backend/src/main/java/com/example/library/dto/BorrowRequest.java",
+      "line": 13
+    },
+    "LoanResponse": {
+      "fields": [
+        {
+          "name": "id",
+          "type": "Long",
+          "line": 13
+        },
+        {
+          "name": "bookId",
+          "type": "Long",
+          "line": 14
+        },
+        {
+          "name": "bookTitle",
+          "type": "String",
+          "line": 15
+        },
+        {
+          "name": "bookIsbn",
+          "type": "String",
+          "line": 16
+        },
+        {
+          "name": "memberId",
+          "type": "Long",
+          "line": 17
+        },
+        {
+          "name": "memberNo",
+          "type": "String",
+          "line": 18
+        },
+        {
+          "name": "memberName",
+          "type": "String",
+          "line": 19
+        },
+        {
+          "name": "borrowDate",
+          "type": "LocalDate",
+          "line": 20
+        },
+        {
+          "name": "dueDate",
+          "type": "LocalDate",
+          "line": 21
+        },
+        {
+          "name": "returnDate",
+          "type": "LocalDate",
+          "line": 22
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "line": 23
+        },
+        {
+          "name": "statusLabel",
+          "type": "String",
+          "line": 24
+        },
+        {
+          "name": "renewCount",
+          "type": "Integer",
+          "line": 25
+        },
+        {
+          "name": "fine",
+          "type": "BigDecimal",
+          "line": 26
+        },
+        {
+          "name": "overdueDays",
+          "type": "Long",
+          "line": 27
+        },
+        {
+          "name": "renewable",
+          "type": "boolean",
+          "line": 28
+        }
+      ],
+      "file": "backend/src/main/java/com/example/library/dto/LoanResponse.java",
+      "line": 11
+    },
+    "MemberRequest": {
+      "fields": [
+        {
+          "name": "memberNo",
+          "type": "String",
+          "line": 20
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "line": 24
+        },
+        {
+          "name": "email",
+          "type": "String",
+          "line": 29
+        },
+        {
+          "name": "phone",
+          "type": "String",
+          "line": 32
+        },
+        {
+          "name": "level",
+          "type": "String",
+          "line": 35
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "line": 38
+        }
+      ],
+      "file": "backend/src/main/java/com/example/library/dto/MemberRequest.java",
+      "line": 16
+    },
+    "MemberResponse": {
+      "fields": [
+        {
+          "name": "id",
+          "type": "Long",
+          "line": 13
+        },
+        {
+          "name": "memberNo",
+          "type": "String",
+          "line": 14
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "line": 15
+        },
+        {
+          "name": "email",
+          "type": "String",
+          "line": 16
+        },
+        {
+          "name": "phone",
+          "type": "String",
+          "line": 17
+        },
+        {
+          "name": "level",
+          "type": "String",
+          "line": 18
+        },
+        {
+          "name": "levelLabel",
+          "type": "String",
+          "line": 19
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "line": 20
+        },
+        {
+          "name": "statusLabel",
+          "type": "String",
+          "line": 21
+        },
+        {
+          "name": "maxBorrowCount",
+          "type": "Integer",
+          "line": 22
+        },
+        {
+          "name": "activeLoanCount",
+          "type": "Long",
+          "line": 23
+        },
+        {
+          "name": "totalFine",
+          "type": "BigDecimal",
+          "line": 24
+        },
+        {
+          "name": "registeredAt",
+          "type": "LocalDateTime",
+          "line": 25
+        }
+      ],
+      "file": "backend/src/main/java/com/example/library/dto/MemberResponse.java",
+      "line": 11
+    }
+  },
+  "enums": {
+    "ErrorCode": {
+      "values": [
+        "INVALID_PARAM",
+        "BOOK_NOT_FOUND",
+        "MEMBER_NOT_FOUND",
+        "LOAN_NOT_FOUND",
+        "ISBN_DUPLICATED",
+        "MEMBER_NO_DUPLICATED",
+        "BOOK_NOT_AVAILABLE",
+        "BOOK_HAS_ACTIVE_LOAN",
+        "MEMBER_SUSPENDED",
+        "BORROW_LIMIT_EXCEEDED",
+        "DUPLICATE_ACTIVE_LOAN",
+        "LOAN_NOT_ACTIVE",
+        "RENEW_LIMIT_EXCEEDED",
+        "RENEW_OVERDUE",
+        "MEMBER_HAS_ACTIVE_LOAN",
+        "COPY_COUNT_CONFLICT",
+        "INTERNAL_ERROR"
+      ],
+      "file": "backend/src/main/java/com/example/library/common/ErrorCode.java",
+      "line": 11
+    },
+    "BookCategory": {
+      "values": [
+        "TECHNOLOGY",
+        "LITERATURE",
+        "HISTORY",
+        "SCIENCE",
+        "ART",
+        "OTHER"
+      ],
+      "file": "backend/src/main/java/com/example/library/domain/BookCategory.java",
+      "line": 11
+    },
+    "LoanStatus": {
+      "values": [
+        "BORROWED",
+        "RETURNED",
+        "OVERDUE"
+      ],
+      "file": "backend/src/main/java/com/example/library/domain/LoanStatus.java",
+      "line": 15
+    },
+    "MemberLevel": {
+      "values": [
+        "NORMAL",
+        "SILVER",
+        "GOLD"
+      ],
+      "file": "backend/src/main/java/com/example/library/domain/MemberLevel.java",
+      "line": 11
+    },
+    "MemberStatus": {
+      "values": [
+        "ACTIVE",
+        "SUSPENDED"
+      ],
+      "file": "backend/src/main/java/com/example/library/domain/MemberStatus.java",
+      "line": 11
+    }
+  },
+  "rules": [
+    {
+      "id": "R1",
+      "rule": "可借上限：普通 3 / 白银 5 / 黄金 10",
+      "impl": "`MemberLevel.maxBorrowCount`、`LoanService.borrow`",
+      "line": 9
+    },
+    {
+      "id": "R2",
+      "rule": "借期：普通 14 天 / 白银 21 天 / 黄金 30 天，`dueDate = borrowDate + borrowDays`",
+      "impl": "`MemberLevel.borrowDays`、`LoanService.borrow`",
+      "line": 10
+    },
+    {
+      "id": "R3",
+      "rule": "`SUSPENDED` 会员不能借书",
+      "impl": "`LoanService.borrow`",
+      "line": 11
+    },
+    {
+      "id": "R4",
+      "rule": "`availableCopies <= 0` 不能借书",
+      "impl": "`LoanService.borrow`",
+      "line": 12
+    },
+    {
+      "id": "R5",
+      "rule": "同一会员对同一本书存在未归还借阅时不能重复借",
+      "impl": "`LoanService.borrow`（`existsByMemberIdAndBookIdAndStatus`）",
+      "line": 13
+    },
+    {
+      "id": "R6",
+      "rule": "逾期罚款 0.5 元/天，单笔封顶 20 元，两位小数",
+      "impl": "`LoanService.calculateFine`",
+      "line": 14
+    },
+    {
+      "id": "R7",
+      "rule": "续借：仅 1 次、+7 天、已逾期/已归还不能续借",
+      "impl": "`LoanService.renew`、`LoanMapper`（`renewable`）",
+      "line": 15
+    },
+    {
+      "id": "R8",
+      "rule": "单笔罚款 ≥ 10 元，归还后会员自动置为 `SUSPENDED`",
+      "impl": "`LoanService.returnBook`、`SUSPEND_THRESHOLD`",
+      "line": 16
+    },
+    {
+      "id": "R9",
+      "rule": "ISBN 唯一；馆藏总数不能小于当前在借册数",
+      "impl": "`BookService.create/update`",
+      "line": 17
+    },
+    {
+      "id": "R10",
+      "rule": "存在未归还借阅的图书不能删除",
+      "impl": "`BookService.delete`",
+      "line": 18
+    },
+    {
+      "id": "R11",
+      "rule": "会员编号唯一",
+      "impl": "`MemberService.create/update`",
+      "line": 19
+    },
+    {
+      "id": "R12",
+      "rule": "存在未归还借阅的会员不能删除",
+      "impl": "`MemberService.delete`",
+      "line": 20
+    }
+  ],
+  "frontend_calls": [
+    {
+      "method": "GET",
+      "url": "/books",
+      "file": "frontend/src/api/books.js",
+      "line": 4
+    },
+    {
+      "method": "GET",
+      "url": "/books/{id}",
+      "file": "frontend/src/api/books.js",
+      "line": 8
+    },
+    {
+      "method": "POST",
+      "url": "/books",
+      "file": "frontend/src/api/books.js",
+      "line": 12
+    },
+    {
+      "method": "PUT",
+      "url": "/books/{id}",
+      "file": "frontend/src/api/books.js",
+      "line": 16
+    },
+    {
+      "method": "DELETE",
+      "url": "/books/{id}",
+      "file": "frontend/src/api/books.js",
+      "line": 20
+    },
+    {
+      "method": "GET",
+      "url": "/loans",
+      "file": "frontend/src/api/loans.js",
+      "line": 4
+    },
+    {
+      "method": "POST",
+      "url": "/loans",
+      "file": "frontend/src/api/loans.js",
+      "line": 8
+    },
+    {
+      "method": "POST",
+      "url": "/loans/{id}/return",
+      "file": "frontend/src/api/loans.js",
+      "line": 12
+    },
+    {
+      "method": "POST",
+      "url": "/loans/{id}/renew",
+      "file": "frontend/src/api/loans.js",
+      "line": 16
+    },
+    {
+      "method": "GET",
+      "url": "/members",
+      "file": "frontend/src/api/members.js",
+      "line": 4
+    },
+    {
+      "method": "GET",
+      "url": "/members/{id}",
+      "file": "frontend/src/api/members.js",
+      "line": 8
+    },
+    {
+      "method": "GET",
+      "url": "/members/{id}/loans",
+      "file": "frontend/src/api/members.js",
+      "line": 12
+    },
+    {
+      "method": "POST",
+      "url": "/members",
+      "file": "frontend/src/api/members.js",
+      "line": 16
+    },
+    {
+      "method": "PUT",
+      "url": "/members/{id}",
+      "file": "frontend/src/api/members.js",
+      "line": 20
+    },
+    {
+      "method": "DELETE",
+      "url": "/members/{id}",
+      "file": "frontend/src/api/members.js",
+      "line": 24
+    },
+    {
+      "method": "GET",
+      "url": "/stats/overview",
+      "file": "frontend/src/api/stats.js",
+      "line": 4
+    }
+  ]
+}

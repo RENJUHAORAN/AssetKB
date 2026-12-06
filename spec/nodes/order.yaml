@@ -1,0 +1,188 @@
+# 示例：合法节点集合（可直接被 kb check 校验通过）
+# 约定：spec 下的 YAML 必须是「JSON 兼容子集」——日期/时间一律加引号，
+#       禁止 YAML 隐式时间戳类型，否则转 JSON 后格式不合法。
+apiVersion: kb/v1
+kind: NodeList
+metadata:
+  domain: order
+  owner: order-team
+
+nodes:
+  # 资产层：需求点（最小可追踪单元）
+  - id: REQ-ORDER-APPROVE
+    type: requirement
+    title: 财务可在待支付状态下审批通过订单
+    domain: order
+    source:
+      kind: ticket
+      refs:
+        - ref_kind: ticket
+          system: jira
+          key: ORDER-1024
+    confidence: high
+    valid_from: "2026-03-01"
+    valid_to: null
+    owner: order-team
+    status: active
+    tags: [p0]
+    external_ids:
+      - system: jira
+        key: ORDER-1024
+    content_hash: sha256:6f7a8b9c6f7a8b9c6f7a8b9c6f7a8b9c6f7a8b9c6f7a8b9c6f7a8b9c6f7a8b9c
+    version: 1
+    updated_at: "2026-03-02T09:00:00Z"
+    props:
+      acceptance_criteria:
+        - 仅 FINANCE 角色可调用审批接口
+        - 订单状态必须为 PENDING
+        - 审批后状态变为 APPROVED 并通知买家
+
+  # 骨架层：业务事件（从后端代码抽取）
+  - id: EV-ORDER-APPROVE
+    type: event
+    title: 订单审批
+    domain: order
+    source:
+      kind: code
+      refs:
+        - ref_kind: code
+          file: src/main/java/com/demo/order/OrderService.java
+          line: 128
+          commit: 9f2c1ab
+          snippet_hash: sha256:4f9c1a2b4f9c1a2b4f9c1a2b4f9c1a2b4f9c1a2b4f9c1a2b4f9c1a2b4f9c1a2b
+      extractor: spring-ast
+      extractor_version: 0.3.1
+    confidence: high
+    valid_from: "2026-03-01"
+    valid_to: null
+    owner: order-team
+    status: active
+    tags: [core-flow, p0]
+    external_ids: []
+    content_hash: sha256:7d2e4c9a7d2e4c9a7d2e4c9a7d2e4c9a7d2e4c9a7d2e4c9a7d2e4c9a7d2e4c9a
+    version: 3
+    updated_at: "2026-05-18T08:30:00Z"
+    props:
+      trigger: "POST /orders/{id}/approve"
+      guard: "state == PENDING"
+      role: FINANCE
+      side_effects: [state -> APPROVED, notify_buyer]
+
+  # 骨架层：接口契约（从 OpenAPI 抽取）
+  - id: API-ORDER-APPROVE
+    type: api
+    title: 审批订单接口
+    domain: order
+    source:
+      kind: openapi
+      refs:
+        - ref_kind: openapi
+          file: apis/order.openapi.yaml
+          pointer: /paths/~1orders~1{id}~1approve/post
+          commit: 9f2c1ab
+      extractor: openapi-parser
+      extractor_version: 1.0.0
+    confidence: high
+    valid_from: "2026-03-01"
+    valid_to: null
+    owner: order-team
+    status: active
+    tags: [core-flow]
+    external_ids: []
+    content_hash: sha256:1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d
+    version: 1
+    updated_at: "2026-05-18T08:30:00Z"
+    props:
+      method: POST
+      path: "/orders/{id}/approve"
+      auth: bearer
+      owner_service: order-service
+
+  # 资产层：测试用例（人工评审后入库）
+  - id: CASE-ORDER-APPROVE-MAIN
+    type: case
+    title: 财务审批待支付订单（主流程）
+    domain: order
+    source:
+      kind: manual
+      refs:
+        - ref_kind: manual
+          by: zhang.qi
+          at: "2026-04-02T10:00:00Z"
+          note: 由需求 REQ-ORDER-APPROVE 推导，人工确认
+    confidence: high
+    valid_from: "2026-04-02"
+    valid_to: null
+    owner: order-team
+    status: active
+    tags: [p0, regression]
+    external_ids:
+      - system: testrail
+        key: C10231
+    content_hash: sha256:9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b9e8d7c6b
+    version: 2
+    updated_at: "2026-05-10T03:12:00Z"
+    props:
+      priority: P0
+      kind: functional
+      level: api
+      precondition: ["订单状态 = PENDING", "操作人角色 = FINANCE"]
+      steps: ["POST /orders/{id}/approve", "查询订单状态"]
+      expected: ["HTTP 200", "订单状态 = APPROVED"]
+
+  # 资产层：判定规则（oracle，缺了它用例就是空转）
+  - id: ORAC-ORDER-APPROVE-STATE
+    type: oracle
+    title: 审批后状态断言
+    domain: order
+    source:
+      kind: manual
+      refs:
+        - ref_kind: manual
+          by: zhang.qi
+          at: "2026-04-02T10:00:00Z"
+    confidence: high
+    valid_from: "2026-04-02"
+    valid_to: null
+    owner: order-team
+    status: active
+    tags: [p0]
+    external_ids: []
+    content_hash: sha256:2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e
+    version: 1
+    updated_at: "2026-04-02T10:00:00Z"
+    props:
+      kind: assert
+      fields: ["$.state == 'APPROVED'"]
+
+  # 低置信节点：必须带 review，否则 schema 不通过
+  - id: EV-ORDER-REFUND
+    type: event
+    title: 订单退款（推测）
+    domain: order
+    source:
+      kind: code
+      refs:
+        - ref_kind: code
+          file: src/main/java/com/demo/order/RefundService.java
+          line: 41
+          commit: 9f2c1ab
+      extractor: spring-ast
+      extractor_version: 0.3.1
+    confidence: low
+    review:
+      queue: calibration
+      reason: 未找到对应接口契约，需业务确认是否为独立事件
+      assignee: order-team
+      due: "2026-06-10"
+    valid_from: "2026-05-18"
+    valid_to: null
+    owner: order-team
+    status: active
+    tags: [needs-review]
+    external_ids: []
+    content_hash: sha256:3c4d5e6f3c4d5e6f3c4d5e6f3c4d5e6f3c4d5e6f3c4d5e6f3c4d5e6f3c4d5e6f
+    version: 1
+    updated_at: "2026-05-18T08:30:00Z"
+    props:
+      trigger: "POST /orders/{id}/refund"

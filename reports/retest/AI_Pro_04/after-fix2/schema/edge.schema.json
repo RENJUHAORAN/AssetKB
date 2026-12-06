@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai4tests.dev/schema/edge.schema.json",
+  "title": "KB Edge v1",
+  "description": "关系边结构校验。边的主键由 from|predicate|to 推导（不落库为字段，避免双写不一致）。端点类型合法性见 registry.yaml predicates。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "from",
+    "to",
+    "predicate",
+    "source",
+    "confidence",
+    "valid_from",
+    "valid_to",
+    "status",
+    "version",
+    "updated_at"
+  ],
+  "properties": {
+    "from": {
+      "$ref": "#/$defs/nodeId"
+    },
+    "to": {
+      "$ref": "#/$defs/nodeId"
+    },
+    "predicate": {
+      "enum": [
+        "TRIGGERS",
+        "READS",
+        "WRITES",
+        "GUARDS",
+        "AUTHORIZES",
+        "IMPLEMENTS",
+        "RENDERS",
+        "CALLS",
+        "LOCATES",
+        "DEPENDS_ON",
+        "BELONGS_TO",
+        "COVERS",
+        "DERIVED_FROM",
+        "EXECUTES",
+        "USES_DATA",
+        "ASSERTS",
+        "RAN_AS",
+        "FAILED_IN",
+        "CAUSED_BY",
+        "REGRESSES",
+        "REFERS_TO"
+      ]
+    },
+    "assert": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "边的可执行语义，如状态守卫表达式 `state == PENDING`；可为空"
+    },
+    "attrs": {
+      "type": "object",
+      "maxProperties": 20
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "confidence": {
+      "enum": ["high", "medium", "low"]
+    },
+    "valid_from": {
+      "type": "string",
+      "format": "date"
+    },
+    "valid_to": {
+      "type": ["string", "null"],
+      "format": "date"
+    },
+    "status": {
+      "enum": ["active", "deprecated", "disputed"]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "nodeId": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 120,
+      "pattern": "^[A-Z]{2,10}(-[A-Z][A-Z0-9]*)+(-[0-9]{1,3})?$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "refs"],
+      "properties": {
+        "kind": {
+          "enum": ["code", "openapi", "traffic", "doc", "ticket", "db", "manual"]
+        },
+        "refs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/ref"
+          }
+        },
+        "extractor": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "extractor_version": {
+          "type": "string",
+          "maxLength": 40
+        }
+      }
+    },
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref_kind"],
+      "properties": {
+        "ref_kind": {
+          "enum": ["code", "openapi", "traffic", "doc", "ticket", "db", "manual"]
+        },
+        "file": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "snippet_hash": { "$ref": "#/$defs/hash" },
+        "pointer": { "type": "string", "maxLength": 400 },
+        "url": { "type": "string", "format": "uri", "maxLength": 2000 },
+        "section": { "type": "string", "maxLength": 200 },
+        "sample_id": { "type": "string", "maxLength": 120 },
+        "captured_at": { "type": "string", "format": "date-time" },
+        "endpoint": { "type": "string", "maxLength": 300 },
+        "system": { "type": "string", "maxLength": 40 },
+        "key": { "type": "string", "maxLength": 80 },
+        "dsn_ref": { "type": "string", "maxLength": 120 },
+        "table": { "type": "string", "maxLength": 120 },
+        "row_key": { "type": "string", "maxLength": 200 },
+        "by": { "type": "string", "maxLength": 80 },
+        "at": { "type": "string", "format": "date-time" },
+        "note": { "type": "string", "maxLength": 500 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "ref_kind": { "const": "code" } }, "required": ["ref_kind"] },
+          "then": { "required": ["file", "line"] }
+        },
+        {
+          "if": { "properties": { "ref_kind": { "const": "openapi" } }, "required": ["ref_kind"] },
+          "then": { "required": ["file", "pointer"] }
+        },
+        {
+          "if": { "properties": { "ref_kind": { "const": "traffic" } }, "required": ["ref_kind"] },
+          "then": { "required": ["sample_id", "captured_at"] }
+        },
+        {
+          "if": { "properties": { "ref_kind": { "const": "doc" } }, "required": ["ref_kind"] },
+          "then": { "required": ["url"] }
+        },
+        {
+          "if": { "properties": { "ref_kind": { "const": "ticket" } }, "required": ["ref_kind"] },
+          "then": { "required": ["system", "key"] }
+        },
+        {
+          "if": { "properties": { "ref_kind": { "const": "db" } }, "required": ["ref_kind"] },
+          "then": { "required": ["table"] }
+        },
+        {
+          "if": { "properties": { "ref_kind": { "const": "manual" } }, "required": ["ref_kind"] },
+          "then": { "required": ["by", "at"] }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "active" } }, "required": ["status"] },
+      "then": { "properties": { "valid_to": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "deprecated" } }, "required": ["status"] },
+      "then": { "properties": { "valid_to": { "type": "string" } } }
+    },
+    {
+      "if": { "properties": { "predicate": { "const": "GUARDS" } }, "required": ["predicate"] },
+      "then": { "required": ["assert"] }
+    }
+  ]
+}

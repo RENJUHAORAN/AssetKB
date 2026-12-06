@@ -1,0 +1,50 @@
+name: kb
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  kb-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # --base 需要完整历史
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Contract self-test
+        run: python tests/validate_contract.py
+
+      - name: Unit tests
+        run: python -m pytest -o addopts="" -q
+
+      # changed-only 依赖 git diff；checkout 必须 fetch 到 base 分支，否则拿不到 origin/<base>
+      - name: kb check (incremental)
+        if: github.event_name == 'pull_request'
+        run: |
+          mkdir -p ci-out
+          git fetch --no-tags origin "+refs/heads/${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+          python -m kb check --changed-only --base "origin/${{ github.base_ref }}" --format json --out ci-out/check.json
+
+      - name: kb check (full, main)
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p ci-out
+          python -m kb check --format json --out ci-out/check.json
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kb-check
+          path: ci-out/

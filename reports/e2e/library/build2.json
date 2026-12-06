@@ -1,0 +1,124 @@
+{
+  "schema_version": "1.0",
+  "command": "build",
+  "status": "degraded",
+  "root": "F:\\AI4TESTS\\reports\\e2e\\library",
+  "scope": {
+    "domains": [
+      "library"
+    ]
+  },
+  "summary": {
+    "checked": 64,
+    "errors": 0,
+    "warnings": 0,
+    "by_code": {},
+    "metrics": {
+      "edges": 21,
+      "edges_created": 0,
+      "edges_unchanged": 21,
+      "edges_updated": 0,
+      "facts": 64,
+      "nodes": 50,
+      "nodes_created": 0,
+      "nodes_unchanged": 50,
+      "nodes_updated": 0,
+      "skipped": 0
+    }
+  },
+  "items": [],
+  "degraded_sources": [
+    {
+      "source": "spring",
+      "reason": "LoanService#borrow 的迁移 *->BORROWED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#borrow 的迁移 *->BORROWED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#borrow 的迁移 *->BORROWED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#borrow 的迁移 *->BORROWED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#borrow 的迁移 *->BORROWED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#returnBook 的迁移 *->RETURNED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#returnBook 的迁移 *->RETURNED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#returnBook 的迁移 *->RETURNED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#returnBook 的迁移 *->RETURNED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#returnBook 的迁移 *->RETURNED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#returnBook 的迁移 *->SUSPENDED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#returnBook 的迁移 *->SUSPENDED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#returnBook 的迁移 *->SUSPENDED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#returnBook 的迁移 *->SUSPENDED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "LoanService#returnBook 的迁移 *->SUSPENDED 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "MemberService#create 的迁移 *->ACTIVE 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "MemberService#create 的迁移 *->ACTIVE 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "MemberService#create 的迁移 *->ACTIVE 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "MemberService#create 的迁移 *->ACTIVE 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "MemberService#create 的迁移 *->ACTIVE 源状态未知，不产生 GUARDS"
+    },
+    {
+      "source": "spring",
+      "reason": "已排除 3 个测试文件（只建模生产路径）"
+    },
+    {
+      "source": "vue",
+      "reason": "11 个前端调用无法关联页面（CALLS 边会缺失），示例: F:/AI_Pro_04/frontend/src/api/books.js: GET /books"
+    },
+    {
+      "source": "vue",
+      "reason": "4 个定位器无法归属页面（BaseModal×2, ToastHost×2），LOCATES 边会缺失"
+    }
+  ]
+}

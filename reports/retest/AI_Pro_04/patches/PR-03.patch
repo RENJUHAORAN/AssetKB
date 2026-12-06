@@ -1,0 +1,36 @@
+Subject: [PR-03] /members 会员管理：筛选控件 + 行内操作
+
+- 3 个行内按钮继承同一行的 class，靠 click 处理函数区分，替换串已带 openDetail/openEdit/removeMember
+- 影响文件 1 个，共 5 处改动
+
+diff --git a/frontend/src/views/MembersView.vue b/frontend/src/views/MembersView.vue
+--- a/frontend/src/views/MembersView.vue
++++ b/frontend/src/views/MembersView.vue
+@@ -5,12 +5,13 @@
+         <div class="toolbar-filters">
+           <input
+             v-model="filters.keyword"
++            data-testid="members-filters-keyword"
+             class="input"
+             type="search"
+             placeholder="搜索姓名 / 会员编号 / 邮箱"
+             @keyup.enter="applyFilters"
+           />
+-          <select v-model="filters.status" class="input" @change="applyFilters">
++          <select v-model="filters.status" class="input" data-testid="members-filters-status" @change="applyFilters">
+             <option value="">全部状态</option>
+             <option value="ACTIVE">正常</option>
+             <option value="SUSPENDED">已停用</option>
+@@ -48,9 +49,9 @@
+                 <StatusBadge :text="member.statusLabel" :tone="MEMBER_STATUS_TONES[member.status]" />
+               </td>
+               <td class="align-right cell-actions">
+-                <button type="button" class="btn btn-sm btn-ghost" @click="openDetail(member)">详情</button>
+-                <button type="button" class="btn btn-sm btn-ghost" @click="openEdit(member)">编辑</button>
+-                <button type="button" class="btn btn-sm btn-danger-ghost" @click="removeMember(member)">删除</button>
++                <button type="button" class="btn btn-sm btn-ghost" data-testid="members-row-detail" @click="openDetail(member)">详情</button>
++                <button type="button" class="btn btn-sm btn-ghost" data-testid="members-row-edit" @click="openEdit(member)">编辑</button>
++                <button type="button" class="btn btn-sm btn-danger-ghost" data-testid="members-row-delete" @click="removeMember(member)">删除</button>
+               </td>
+             </tr>
+           </tbody>
