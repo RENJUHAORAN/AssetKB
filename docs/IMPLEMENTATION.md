@@ -18,8 +18,12 @@
 | 前端定位治理 | ✅ | `kb probe` + `docs/TESTID-GUIDE.md` + `locator-gap.csv`（14 缺口）+ 4 个可 apply 补丁 |
 | R1 oracle 编译器 | ✅ | AST 白名单 + JSONPath + 四态判定；5 条注入实测返回 error 而非 pass |
 | R2 runner | ✅ | `kb run` 调 pytest + json-report，产 RUN-* 与 RAN_AS；e2e 覆盖 pass/fail/退出码 |
+| R3 退出码 | ✅ | 0 pass/skip、1 fail、2 用法、3 内部、4 error；四态聚合 error > fail > pass > skip |
+| R4 --changed | ✅ | 改什么测什么：工作区+提交并集、SCRIPT 回溯 CASE |
+| R5 运行历史 | ✅ | `kb run --list/--diff`，追加合并不覆盖，可标 unstable |
+| R6 contract oracle | ✅ | O2 契约校验：$ref 内联、枚举/必填/嵌套、四态、三段式 |
 
-验证：`py -3 -m pytest -o addopts="" --tb=no -q` → **169 passed**（含 oracle 46 条、runner 21 条、文档守卫 6 条、CI 守卫 8 条）。
+验证：`py -3 -m pytest -o addopts="" --tb=no -q` → **207 passed**（含 oracle 46 条、runner 21 条、文档守卫 6 条、CI 守卫 8 条）。
 
 ## ① 状态迁移回连事件（已完成）
 

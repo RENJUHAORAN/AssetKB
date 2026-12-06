@@ -24,7 +24,7 @@
 | 层 | 产出 | 验证 |
 |---|---|---|
 | 契约 | `schema/{node,edge,facts,report}.json` + `registry.yaml` | `validate_contract.py` problems=0 |
-| CLI | `kb build / check / reconcile / impact / probe / run` | 169 passed |
+| CLI | `kb build / check / reconcile / impact / probe / run` | 207 passed |
 | 适配器 | OpenAPI、Spring、Vue、HAR | 真仓 50 条对账 |
 | 真仓复测 | AI_Pro_04，总体 precision **0.94**（基线 0.89） | `BEFORE-AFTER.md` |
 | 前端定位治理 | `locator-gap.csv`（14 缺口）+ `TESTID-GUIDE.md` + 4 个 patch | `patches/README.md` |
@@ -78,7 +78,7 @@ Windows 注意：`python` 可能是 Microsoft Store 占位符，统一用 `py -3
 
 ```
 $ py -3 -m pytest -o addopts="" --tb=no -q
-169 passed in 23.26s
+207 passed in 40.77s
 
 $ py -3 tests/validate_contract.py
 nodes=6 edges=5 problems=0

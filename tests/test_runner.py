@@ -873,3 +873,170 @@ def test_r5_rerun_same_id_overwrites(tmp_path, monkeypatch):
     import json as _json
 
     assert _json.loads(out)["count"] == 1
+
+
+# ---------------------------------------------------------------------------
+# 13. R6：runner 能调度 contract 类型 oracle
+# ---------------------------------------------------------------------------
+CONTRACT_NODES = """apiVersion: kb/v1
+kind: NodeList
+metadata: {domain: order}
+nodes:
+  - id: CASE-ORDER-C
+    type: case
+    title: C
+    domain: order
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {priority: P0}
+  - id: SCRIPT-ORDER-C
+    type: script
+    title: C
+    domain: order
+    source: {kind: code, refs: [{ref_kind: code, file: demo_test.py, line: 1}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {path: demo_test.py, framework: pytest}
+  - id: ORAC-ORDER-C
+    type: oracle
+    title: C
+    domain: order
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {kind: contract, schema_ref: Order}
+"""
+
+CONTRACT_EDGES = """apiVersion: kb/v1
+kind: EdgeList
+metadata: {domain: order}
+edges:
+  - from: SCRIPT-ORDER-C
+    to: CASE-ORDER-C
+    predicate: EXECUTES
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+  - from: ORAC-ORDER-C
+    to: CASE-ORDER-C
+    predicate: ASSERTS
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+"""
+
+
+def _make_contract_repo(base: Path) -> Path:
+    base.mkdir(parents=True, exist_ok=True)
+    (base / "spec" / "nodes").mkdir(parents=True, exist_ok=True)
+    (base / "spec" / "edges").mkdir(parents=True, exist_ok=True)
+    (base / "spec" / "nodes" / "order.yaml").write_text(CONTRACT_NODES, encoding="utf-8")
+    (base / "spec" / "edges" / "order.yaml").write_text(CONTRACT_EDGES, encoding="utf-8")
+    (base / "demo_test.py").write_text("def test_ok():\n    assert True\n", encoding="utf-8")
+    return base
+
+
+def test_r6_contract_oracle_runs_through_runner(tmp_path, monkeypatch):
+    """runner 能调度 contract oracle，并把 schema_ref 传给判定器。
+
+    说明：runner 传给 oracle 的 payload 是 pytest 执行摘要（script/passed/summary/tests），
+    不是业务响应体。所以这里用一个**匹配该摘要结构**的 schema，
+    验证的是"契约判定被正确调度"，而非业务契约本身。
+    """
+    import json as _json
+
+    repo = _make_contract_repo(tmp_path / "c")
+    # 把夹具里的 schema_ref 换成与执行摘要同构的 schema
+    nodes_file = repo / "spec" / "nodes" / "order.yaml"
+    nodes_file.write_text(
+        (CONTRACT_NODES).replace("schema_ref: Order", "schema_ref: RunSummary"),
+        encoding="utf-8",
+    )
+    contract_doc = {
+        "openapi": "3.0.3",
+        "info": {"title": "run-summary", "version": "1"},
+        "components": {
+            "schemas": {
+                "RunSummary": {
+                    "type": "object",
+                    "properties": {
+                        "script": {"type": "string"},
+                        "passed": {"type": "boolean"},
+                        "summary": {"type": "object"},
+                        "tests": {"type": "array"},
+                    },
+                    "required": ["script", "passed"],
+                }
+            }
+        },
+        "paths": {},
+    }
+    contract_path = tmp_path / "run.openapi.json"
+    contract_path.write_text(_json.dumps(contract_doc), encoding="utf-8")
+
+    code, out, err = _run_cli(
+        [
+            "run", "--root", str(repo), "--case", "CASE-ORDER-C",
+            "--contract", str(contract_path), "--no-timestamp", "--no-write",
+        ],
+        monkeypatch,
+    )
+    assert code == 0, "rc=%d\n%s\n%s" % (code, out, err)
+    assert '"oracle_id": "ORAC-ORDER-C"' in out
+    assert '"result": "pass"' in out
+
+
+def test_r6_contract_missing_without_contract_flag(tmp_path, monkeypatch):
+    """没给 --contract 时，contract oracle 应报 error 而不是静默通过。"""
+    repo = _make_contract_repo(tmp_path / "c")
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--case", "CASE-ORDER-C", "--no-timestamp", "--no-write"],
+        monkeypatch,
+    )
+    assert code == 4, f"缺契约应为 error(4)，实际 {code}\n{out}{err}"
+    assert "未提供契约文件" in (out + err)
+
+
+def test_r6_bad_contract_path_is_usage_error(tmp_path, monkeypatch):
+    repo = _make_contract_repo(tmp_path / "c")
+    code, out, err = _run_cli(
+        [
+            "run", "--root", str(repo), "--case", "CASE-ORDER-C",
+            "--contract", str(tmp_path / "nope.json"), "--no-timestamp", "--no-write",
+        ],
+        monkeypatch,
+    )
+    assert code == 2, f"契约文件不存在应为用法错，实际 {code}"

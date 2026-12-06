@@ -23,6 +23,7 @@ from typing import Any, Iterable
 
 from kb.loader import Item, SpecData, load_spec
 from kb.model import node_hash
+from kb.contract import ContractSet, evaluate_contract
 from kb.oracle import (
     ERROR,
     FAIL,
@@ -288,6 +289,11 @@ def classify_pytest(report: dict | None, returncode: int) -> str:
 # ---------------------------------------------------------------------------
 # 判定（调 oracle）
 # ---------------------------------------------------------------------------
+def error_result(oracle_id: str, message: str) -> OracleResult:
+    """构造一个 ERROR 结果（用于环境/配置问题，避免被算成 fail）。"""
+    return OracleResult(oracle_id=oracle_id, result=ERROR, message=message)
+
+
 def evaluate_for_case(
     selection: Selection,
     case_id: str,
@@ -295,30 +301,60 @@ def evaluate_for_case(
     *,
     evidence: dict | None = None,
     trace: list[str] | None = None,
+    contract: Any | None = None,
 ) -> list[OracleResult]:
-    """对某个 case 的所有 oracle 求值。"""
+    """对某个 case 的所有 oracle 求值。
+
+    支持两类 oracle（O1 assert / O2 contract），共用四态与三段式信息。
+    """
     results: list[OracleResult] = []
     for oracle in selection.oracles.get(case_id, []):
         props = oracle.data.get("props") or {}
         kind = props.get("kind", "assert")
-        if kind != "assert":
-            results.append(skip_oracle(oracle.id, f"暂不支持的 oracle 类型: {kind}"))
+
+        if kind == "assert":
+            expressions = props.get("fields") or []
+            if not expressions:
+                results.append(skip_oracle(oracle.id, "assert oracle 未定义 fields"))
+                continue
+            for index, expression in enumerate(expressions):
+                results.append(
+                    evaluate_oracle(
+                        oracle.id if len(expressions) == 1 else f"{oracle.id}-{index + 1}",
+                        str(expression),
+                        payload,
+                        message=props.get("message", ""),
+                        evidence=evidence,
+                        trace=trace or [case_id],
+                    )
+                )
             continue
-        expressions = props.get("fields") or []
-        if not expressions:
-            results.append(skip_oracle(oracle.id, "oracle 未定义 fields"))
-            continue
-        for index, expression in enumerate(expressions):
+
+        if kind == "contract":
+            schema_ref = props.get("schema_ref")
+            if not schema_ref:
+                results.append(skip_oracle(oracle.id, "contract oracle 未定义 schema_ref"))
+                continue
+            if contract is None:
+                results.append(
+                    error_result(oracle.id, "未提供契约文件（contract=None），无法做契约校验")
+                )
+                continue
             results.append(
-                evaluate_oracle(
-                    oracle.id if len(expressions) == 1 else f"{oracle.id}-{index + 1}",
-                    str(expression),
-                    payload,
+                evaluate_contract(
+                    oracle.id,
+                    contract=contract,
+                    schema_ref=str(schema_ref),
+                    payload=payload,
+                    fields=[str(f) for f in (props.get("fields") or [])],
                     message=props.get("message", ""),
                     evidence=evidence,
                     trace=trace or [case_id],
                 )
             )
+            continue
+
+        results.append(skip_oracle(oracle.id, f"暂不支持的 oracle 类型: {kind}"))
     return results
 
 

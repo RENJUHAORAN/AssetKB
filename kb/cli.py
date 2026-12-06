@@ -573,6 +573,15 @@ def cmd_run(args) -> int:
         return _cmd_run_history(args, root)
 
     spec = load_spec(root)
+    
+    # R6：contract oracle 需要一份 OpenAPI 契约
+    contract = None
+    if getattr(args, "contract", None):
+        from kb.contract import ContractError, load_contract
+        try:
+            contract = load_contract(Path(args.contract))
+        except ContractError as exc:
+            raise UsageError(str(exc)) from exc
     case_ids, event_ids = _select_args(args)
     if not case_ids and not event_ids:
         raise UsageError("至少要指定 --case / --event / --changed 之一")
@@ -613,6 +622,7 @@ def cmd_run(args) -> int:
                         payload,
                         evidence={"endpoint": run.path, "status": "ok" if run.ok else "failed"},
                         trace=[case.id],
+                        contract=contract,
                     )
                 )
 
@@ -817,6 +827,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--list", dest="list_runs", action="store_true", help="列出运行历史（不执行）")
     p_run.add_argument("--diff", dest="diff_runs", action="store_true", help="对比最近两次运行（不执行）")
     p_run.add_argument("--history-format", dest="history_format", choices=["text", "json"], default="text", help="历史输出格式（--list/--diff）")
+    p_run.add_argument("--contract", help="OpenAPI 文件路径（contract 类型 oracle 需要）")
     p_run.set_defaults(func=cmd_run)
 
     p_imp = sub.add_parser("impact", help="变更影响面")
