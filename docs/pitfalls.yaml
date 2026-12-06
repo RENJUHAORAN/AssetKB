@@ -389,14 +389,17 @@ entries:
       - spec/nodes/order.yaml:134
       - schema/registry.yaml:112
     impact: '覆盖率虚高，团队误以为风险已覆盖。'
-    fix: '接受：ORAC- 作为独立资产类型 + ASSERTS 边；报告需同时给出"有用例"与"有判定"两个覆盖率。'
-    status: accepted
+    fix: >
+      R1/R2/R6 已落地：ORAC- 作为一等资产（assert / contract 两类），ASSERTS 挂到 case/script；
+      kb run 对"无 oracle 的用例直接 skip、不进分母"（D-3），判定覆盖率从此可计算。
+      实测：无 oracle 的用例在 --dry-run 里显示 skipped_no_oracle=1，不会混进 pass。
+    status: fixed
     counts_toward_precision: false
     proxy_metric: scope_exclusion
     advice:
       short: '覆盖率必须分两列：用例覆盖 / 判定覆盖。'
       long: '把 oracle 缺失计入质量债，按域排队补齐。'
-    links: [E002]
+    links: [E002, R1, R6]
 
   - id: PF-021
     stage: modeling
@@ -655,3 +658,53 @@ entries:
       short: '判据取"取值集合能否穷举"，而不是"是否动态"。'
       long: 'lint 管形态，探针管语义，两层配合才能既不误伤也不放水。'
     links: [PF-023, PF-031]
+
+  - id: PF-033
+    stage: adapter
+    category: adapter_defect
+    title: 'runner 整文件重写把运行历史抹掉'
+    symptom: >
+      连续跑两次 kb run，spec/runs/order.yaml 里只剩最后一条 RUN 记录，第一条凭空消失；
+      kb run --diff 永远只有 1 条数据可比。
+    root_cause: >
+      write_runs 每次 write_text 覆盖整个文件，没有按 id 合并；
+      而 RUN 记录天然是"多次追加"的语义。
+    evidence:
+      - kb/runner.py:446
+      - tests/test_runner.py:788
+    impact: 运行历史不存在 -> 无法对比、无法识别 unstable、无法追溯回归。
+    fix: >
+      write_runs 改为按 id 追加合并（同 run_id 覆盖，幂等），边按 (from,predicate,to) 去重合并；
+      实测两次运行后历史为 2 条，同 id 重跑仍为 1 条。
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: degraded_sources
+    advice:
+      short: '「记录型」数据一律追加合并，不要整文件重写。'
+      long: '写入路径要么是幂等 upsert，要么是纯追加；覆盖式写入只适用于「生成物」。'
+    links: [R5]
+
+  - id: PF-034
+    stage: adapter
+    category: adapter_defect
+    title: '子进程输出硬解 UTF-8 导致 runner 崩溃'
+    symptom: >
+      Windows 上 pytest 输出含 GBK 混排时，kb run 在 subprocess 读线程里抛
+      UnicodeDecodeError，整个运行失败，且堆栈指向 threading 让人误以为是并发问题。
+    root_cause: >
+      subprocess.run(..., text=True, encoding="utf-8") 会强制按 UTF-8 解码；
+      Windows 控制台默认 GBK，pytest 的中文输出会混入 GBK 字节。
+    evidence:
+      - kb/runner.py:225
+      - tests/test_runner.py:1
+    impact: 本地必崩、CI（Linux）不崩 —— 最难排查的一类"只在我机器上坏"。
+    fix: >
+      改为二进制捕获 + 容错解码（utf-8 -> gbk -> latin-1 三级回退），
+      再把解码后的文本写日志与解析。
+    status: fixed
+    counts_toward_precision: false
+    proxy_metric: degraded_sources
+    advice:
+      short: '跨平台子进程输出不要硬编码编码。'
+      long: '统一走 helpers：先 utf-8，失败回退本地代码页，最后 errors=replace。'
+    links: [R2]

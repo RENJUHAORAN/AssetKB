@@ -71,7 +71,7 @@ GUARDS  ST-ORDER-ORDERSTATUS -> EV-ORDER-POST-API-ORDERS-ID-APPROVE
 
 ## 已知边界
 
-> 已知问题、根因与处置口径统一记录在 `docs/PITFALLS.md`（**32 条**，带 file:line 证据与“是否计入适配器精度”判定）。
+> 已知问题、根因与处置口径统一记录在 `docs/PITFALLS.md`（**34 条**，带 file:line 证据与“是否计入适配器精度”判定）。
 
 - 适配器是正则/符号表实现，**不是编译器级 AST**：泛型、注解处理器、反射注册、字符串拼 URL 覆盖不到，缺口写入 `degraded.notes`。
 - `E010` 仅在存在 `DOM-*` 节点（域已登记）时启用；否则不阻断，避免空配置误杀。

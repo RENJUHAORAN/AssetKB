@@ -24,6 +24,11 @@ py -3 -m kb impact --base origin/main
 
 # 4) 前端定位契约缺口（data-testid 补标清单）
 py -3 -m kb probe --frontend ./frontend/src --out locator-gap.csv
+
+# 5) 执行 + 判定（接口域，需要 spec 里有 SCRIPT 与 ORAC）
+py -3 -m kb run --case CASE-ORDER-APPROVE-MAIN --contract apis/order.openapi.yaml
+py -3 -m kb run --changed --base origin/main
+py -3 -m kb run --list
 ```
 
 > Windows 上 `python` 可能是 Microsoft Store 占位符，统一用 `py -3`。
@@ -37,6 +42,8 @@ py -3 -m kb probe --frontend ./frontend/src --out locator-gap.csv
 | `kb reconcile` | 对账：ORPHAN / UNLINKED；`--write` 只标记不删除 | 0 / 1（`--fail-on`） |
 | `kb impact` | git diff → 受影响节点 + 应测用例/缺陷 | 0 |
 | `kb probe` | 前端定位缺口清单（P0/P1/P2 + 建议 testid）；`--max-p0 N` 可当门禁 | 0 / 1（超限） |
+| `kb run` | 选→跑→判：调 pytest + oracle（assert/contract），产 RUN-* | 0 / 1 fail / 2 / 3 / **4 error** |
+| `kb run --list/--diff` | 运行历史与前后对比（只读，不执行） | 0 |
 
 ## 目录
 

@@ -1,4 +1,4 @@
-# 建库踩坑台账（32 条）
+# 建库踩坑台账（34 条）
 
 > 机读副本：`docs/pitfalls.yaml`　结构契约：`docs/pitfalls.schema.json`　自检：`tests/test_pitfalls.py`
 
@@ -46,7 +46,7 @@
 | PF-017 | 抽取 / 适配器 | 适配器实现错 | 迁移证据只挂在枚举文件上 | 已修 | 是 |
 | PF-018 | 抽取 / 适配器 | 适配器实现错 | 合成器忽略 subject_hint 导致 UNNAMED | 已修 | 是 |
 | PF-019 | 抽取 / 适配器 | 适配器实现错 | snippet_hash 用相对路径计算导致全量 W106 | 已修 | 是 |
-| PF-020 | 建模 | 模型表达不了现实 | 没有 oracle 的用例等于空转 | 接受为已知限制 | 否（scope_exclusion） |
+| PF-020 | 建模 | 模型表达不了现实 | 没有 oracle 的用例等于空转 | 已修 | 否（scope_exclusion） |
 | PF-021 | 建模 | 模型表达不了现实 | 数据管道仓里事件语义不成立 | 接受为已知限制 | 否（scope_exclusion） |
 | PF-022 | 建模 | 模型表达不了现实 | 跨域引用缺少归属边导致 E010 | 接受为已知限制 | 否（scope_exclusion） |
 | PF-023 | 组织 / 流程 | 仓库缺少可抽取约定 | 前端无 testid，定位契约整体缺失 | 治理中 | 否（coverage_ceiling） |
@@ -59,6 +59,8 @@
 | PF-030 | 抽取 / 适配器 | 适配器实现错 | 源状态未知的迁移被当成守卫，产出假 guard | 已修 | 是 |
 | PF-031 | 组织 / 流程 | 仓库缺少可抽取约定 | 探针若只认 testid，会把 role/label 误报成缺口 | 已修 | 否（coverage_ceiling） |
 | PF-032 | 组织 / 流程 | 仓库缺少可抽取约定 | 一刀切禁动态 testid 会误伤枚举派生写法 | 已修 | 否（coverage_ceiling） |
+| PF-033 | 抽取 / 适配器 | 适配器实现错 | runner 整文件重写把运行历史抹掉 | 已修 | 否（degraded_sources） |
+| PF-034 | 抽取 / 适配器 | 适配器实现错 | 子进程输出硬解 UTF-8 导致 runner 崩溃 | 已修 | 否（degraded_sources） |
 
 ## 契约设计（9 条）
 
@@ -161,7 +163,7 @@
 - **建议**：短期——体检类命令默认不阻断。；长期——区分 gate（阻断）与 report（告警）两类命令，策略文件分别配置。
 - **关联**：`ORPHAN`
 
-## 抽取 / 适配器（12 条）
+## 抽取 / 适配器（14 条）
 
 ### PF-010 无参 @GetMapping 向后扫到下一个注解
 
@@ -295,18 +297,40 @@
 - **建议**：短期——没有前置条件的迁移不能当守卫。；长期——任何"提高召回"的规则上线前，必须同时检查它是否会制造新的 FP 类别。
 - **关联**：`PF-012`、`GUARD`
 
+### PF-033 runner 整文件重写把运行历史抹掉
+
+- **分类**：`adapter_defect`（适配器实现错）　**状态**：已修　**计入适配器精度**：否 → `degraded_sources`
+- **现象**：连续跑两次 kb run，spec/runs/order.yaml 里只剩最后一条 RUN 记录，第一条凭空消失； kb run --diff 永远只有 1 条数据可比。
+- **根因**：write_runs 每次 write_text 覆盖整个文件，没有按 id 合并； 而 RUN 记录天然是"多次追加"的语义。
+- **证据**：`kb/runner.py:446`、`tests/test_runner.py:788`
+- **影响**：运行历史不存在 -> 无法对比、无法识别 unstable、无法追溯回归。
+- **解法**：write_runs 改为按 id 追加合并（同 run_id 覆盖，幂等），边按 (from,predicate,to) 去重合并； 实测两次运行后历史为 2 条，同 id 重跑仍为 1 条。
+- **建议**：短期——「记录型」数据一律追加合并，不要整文件重写。；长期——写入路径要么是幂等 upsert，要么是纯追加；覆盖式写入只适用于「生成物」。
+- **关联**：`R5`
+
+### PF-034 子进程输出硬解 UTF-8 导致 runner 崩溃
+
+- **分类**：`adapter_defect`（适配器实现错）　**状态**：已修　**计入适配器精度**：否 → `degraded_sources`
+- **现象**：Windows 上 pytest 输出含 GBK 混排时，kb run 在 subprocess 读线程里抛 UnicodeDecodeError，整个运行失败，且堆栈指向 threading 让人误以为是并发问题。
+- **根因**：subprocess.run(..., text=True, encoding="utf-8") 会强制按 UTF-8 解码； Windows 控制台默认 GBK，pytest 的中文输出会混入 GBK 字节。
+- **证据**：`kb/runner.py:225`、`tests/test_runner.py:1`
+- **影响**：本地必崩、CI（Linux）不崩 —— 最难排查的一类"只在我机器上坏"。
+- **解法**：改为二进制捕获 + 容错解码（utf-8 -> gbk -> latin-1 三级回退）， 再把解码后的文本写日志与解析。
+- **建议**：短期——跨平台子进程输出不要硬编码编码。；长期——统一走 helpers：先 utf-8，失败回退本地代码页，最后 errors=replace。
+- **关联**：`R2`
+
 ## 建模（3 条）
 
 ### PF-020 没有 oracle 的用例等于空转
 
-- **分类**：`modeling_gap`（模型表达不了现实）　**状态**：接受为已知限制　**计入适配器精度**：否 → `scope_exclusion`
+- **分类**：`modeling_gap`（模型表达不了现实）　**状态**：已修　**计入适配器精度**：否 → `scope_exclusion`
 - **现象**：用例抽取完成、覆盖率好看，但执行后无法判定对错，回归价值为零。
 - **根因**：用例资产只描述"做什么"，判定规则（断言/快照/契约校验）没有作为一等资产建模。
 - **证据**：`spec/nodes/order.yaml:134`、`schema/registry.yaml:112`
 - **影响**：覆盖率虚高，团队误以为风险已覆盖。
-- **解法**：接受：ORAC- 作为独立资产类型 + ASSERTS 边；报告需同时给出"有用例"与"有判定"两个覆盖率。
+- **解法**：R1/R2/R6 已落地：ORAC- 作为一等资产（assert / contract 两类），ASSERTS 挂到 case/script； kb run 对"无 oracle 的用例直接 skip、不进分母"（D-3），判定覆盖率从此可计算。 实测：无 oracle 的用例在 --dry-run 里显示 skipped_no_oracle=1，不会混进 pass。
 - **建议**：短期——覆盖率必须分两列：用例覆盖 / 判定覆盖。；长期——把 oracle 缺失计入质量债，按域排队补齐。
-- **关联**：`E002`
+- **关联**：`E002`、`R1`、`R6`
 
 ### PF-021 数据管道仓里事件语义不成立
 

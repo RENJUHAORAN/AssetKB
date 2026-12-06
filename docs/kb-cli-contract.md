@@ -338,6 +338,86 @@ kb impact --files src/main/java/.../OrderService.java --depth 2
 
 ---
 
+## 7.5 `kb run` —— 执行 + 判定（接口域，pytest 载体）
+
+```bash
+kb run --case CASE-ORDER-APPROVE-MAIN --contract apis/order.openapi.yaml
+kb run --event EV-ORDER-APPROVE
+kb run --changed --base origin/main          # 改什么测什么
+kb run --suite smoke --dry-run               # 只选不跑
+kb run --list                                # 运行历史（不执行）
+kb run --diff                                # 对比最近两次（不执行）
+```
+
+### 7.5.1 选择器
+
+| 参数 | 含义 |
+|---|---|
+| `--case ID...` | 按用例选 |
+| `--event ID...` | 按业务事件选（经 `COVERS` 反查用例） |
+| `--changed --base <ref>` | 按 git 变更选：`base...HEAD` ∪ 工作区，命中的 `SCRIPT-*` 顺 `EXECUTES` 回溯到 `CASE-*` |
+| `--depth N` | `--changed` 的图遍历跳数（默认 2） |
+| `--contract <file>` | OpenAPI 文件，供 `kind: contract` 的 oracle 使用 |
+
+### 7.5.2 判定（oracle 两类，共用四态）
+
+| kind | 判什么 | 谁写 |
+|---|---|---|
+| `assert` | 值对不对（`$.state == 'APPROVED'`） | 人写表达式 |
+| `contract` | 结构对不对（符合 OpenAPI schema） | 从契约生成 |
+
+**安全红线**：`assert` 表达式走 AST 白名单编译，禁止 import/dunder/属性访问/非白名单函数。
+编译失败 → `E012 ORAC_COMPILE_FAILED`，**绝不允许兜底成 pass**。
+
+### 7.5.3 四态与退出码
+
+| 结果 | 含义 | 退出码 |
+|---|---|---|
+| `pass` | 全部成立 | 0 |
+| `skip` | 无 script / 无 oracle / 前置不满足（**不进分母**） | 0 |
+| `fail` | 有断言或契约不成立 | 1 |
+| `error` | 脚本/环境/契约不可用，未产生有效判定 | **4** |
+
+用法错 → 2；内部错 → 3。
+
+**为什么 `error` 必须是 4 而不是 1**：不区分就会把"环境挂了"算成"产品有 bug"，
+这是 flaky 的源头。聚合优先级：`error > fail > pass > skip`。
+
+### 7.5.4 落盘（D-1：只读 spec，不写资产）
+
+```
+spec/runs/<domain>.yaml          RUN-* 节点（追加合并，同 id 覆盖）
+spec/runs/<domain>.edges.yaml    RAN_AS 边
+.kb/runs/<script-id>.json        pytest json-report 原始结果
+.kb/runs/<script-id>/*.log       stdout / stderr
+```
+
+**绝不修改 `spec/nodes/`**。运行记录是高频易变数据，混进资产会让每次 diff 都在动。
+
+### 7.5.5 失败必须可解释（三段式）
+
+```
+ORAC-ORDER-APPROVE-STATE  FAIL
+  说明: 审批后状态必须为 APPROVED
+  期望: $.state == 'APPROVED'
+  实际: $.state = "PENDING"
+  证据: POST /api/orders/42/approve -> 200
+  溯源: CASE-ORDER-APPROVE-MAIN -> REQ-ORDER-APPROVE
+```
+
+没有这三段（期望/实际/溯源）的失败信息，等于没做归因。
+
+### 7.5.6 判定覆盖率（不是用例覆盖率）
+
+`kb run --dry-run` 输出 `skipped_no_script` 与 `skipped_no_oracle`：
+
+- **用例覆盖** = 有用例的事件数 / 事件数
+- **判定覆盖** = 有 oracle 的用例数 / 用例数 ← **只有这个能产生结论**
+
+无 oracle 的用例直接 `skip`，不计入任何分母（落地 PF-020）。
+
+---
+
 ## 8. CI 集成
 
 ### 8.1 GitHub Actions
@@ -378,7 +458,29 @@ kb:check:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 ```
 
-### 8.3 pre-commit（只跑快路径）
+### 8.3 kb run（执行 + 判定）
+
+```yaml
+# 在 PR 上只跑受影响的用例（--changed），失败即阻断
+- name: kb run (affected only)
+  if: github.event_name == 'pull_request'
+  run: |
+    git fetch --no-tags origin "+refs/heads/${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+    kb run --changed --base "origin/${{ github.base_ref }}"            --contract apis/order.openapi.yaml            --timeout 600
+```
+
+退出码语义与门禁的对应：
+
+| 退出码 | CI 行为 |
+|---|---|
+| 0 | 放行（pass 或全 skip） |
+| 1 | **阻断**（真实失败） |
+| 2 / 3 | 阻断（配置或工具问题，必须修） |
+| **4** | **默认放行 + 告警**（环境问题）；想严格时加 `--strict-error` |
+
+> `4` 单独存在的意义：环境挂了不该让流水线红，但也绝不能假装通过。
+
+### 8.4 pre-commit（只跑快路径）
 
 ```yaml
 - repo: local
@@ -393,7 +495,7 @@ kb:check:
 
 `--no-drift` 跳过源码重算（<2s），完整校验留给 CI。
 
-### 8.4 判定矩阵
+### 8.5 判定矩阵
 
 | 场景 | 命令 | 失败即 |
 |---|---|---|
@@ -402,6 +504,8 @@ kb:check:
 | 主干 | `kb check` 全量 | 阻止发布 |
 | 每周 | `kb reconcile --write` | 告警 + 生成待办 |
 | 发布前 | `kb impact --base <last-release>` | 决定回归范围 |
+| PR（有 script/oracle） | `kb run --changed --base <target>` | 真实失败（exit 1）即阻止合并 |
+| 每日 | `kb run --suite smoke` | 告警；`error`(4) 不计入失败率 |
 
 ---
 

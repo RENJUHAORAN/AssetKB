@@ -29,6 +29,8 @@
 | 真仓复测 | AI_Pro_04，总体 precision **0.94**（基线 0.89） | `BEFORE-AFTER.md` |
 | 前端定位治理 | `locator-gap.csv`（14 缺口）+ `TESTID-GUIDE.md` + 4 个 patch | `patches/README.md` |
 | CI 配置 | `kb.yml`（本仓可跑）、`locator-contract.yml`（目标仓模板，默认关闭） | `tests/test_ci_config.py` 8 条 |
+| **执行 + 判定** | `kb run`（pytest 载体）+ oracle（assert/contract）+ 四态 + 三段式 | `tests/test_oracle.py` 46、`test_runner.py` 43、`test_contract.py` 16 |
+| 运行历史 | `kb run --list/--diff`，追加合并不覆盖，标 unstable | `test_runner.py::test_r5_*` |
 | 经验沉淀 | `PITFALLS.md` **32 条**，带 file:line 证据 | `test_pitfalls.py` |
 
 ### D1 / D2 已落地（2026-12-06）
@@ -151,7 +153,7 @@ git apply         F:/AI4TESTS/reports/retest/AI_Pro_04/patches/PR-0{1,2,3,4}.pat
 |---|---|---|
 | 1 | 应用 4 个 patch → 重跑 `kb probe` 确认 `gaps=0` → 重测 locator | 0.5 天 |
 | 2 | 目标仓接入 `kb check` + `KB_MAX_P0` 门禁 | 0.5 天 |
-| 3 | 实现「执行 + 判定」最小闭环：`kb run` + oracle 断言 | 3~5 天 |
+| 3 | ~~实现「执行 + 判定」最小闭环~~ → **R1~R7 全部完成** | ✅ |
 
 ---
 
