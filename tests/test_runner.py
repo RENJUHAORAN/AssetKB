@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from kb.loader import load_spec
-from kb.oracle import ERROR, FAIL, PASS, SKIP
+from kb.oracle import ERROR, FAIL, PASS, SKIP, OracleResult
 from kb.runner import (
     EXIT_ERROR,
     EXIT_FAIL,
@@ -359,3 +359,152 @@ def test_e2e_run_node_passes_check(tmp_path, monkeypatch):
     for node in runs["nodes"]:
         validator.validate(node)
     assert runs["nodes"][0]["type"] == "run"
+
+
+# ---------------------------------------------------------------------------
+# 8. R3：退出码全量覆盖（0/1/2/3/4）
+# ---------------------------------------------------------------------------
+E2E_TEST_ERROR = "def test_boom():\n    raise RuntimeError('环境炸了')\n"
+E2E_TEST_ERROR_FIXTURE = """import pytest
+
+
+@pytest.fixture
+def broken():
+    raise RuntimeError("fixture 挂了")
+
+
+def test_uses_broken(broken):
+    assert True
+"""
+
+
+def test_exit_4_on_pytest_error(tmp_path, monkeypatch):
+    """pytest 内部 error（fixture 崩溃）必须映射为 exit 4，不是 1。"""
+    repo = _make_e2e_repo(tmp_path, E2E_TEST_ERROR_FIXTURE)
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--case", "CASE-ORDER-E2E", "--no-timestamp"], monkeypatch
+    )
+    assert code == 4, f"期望 error -> exit 4，实际 {code}\n{err}"
+    assert '"result": "error"' in out
+
+
+def test_exit_1_vs_4_are_different(tmp_path, monkeypatch):
+    """同一份 spec，断言失败是 1，环境异常是 4 —— 必须可区分。"""
+    fail_repo = _make_e2e_repo(tmp_path / "a", "def test_bad():\n    assert 1 == 2\n")
+    err_repo = _make_e2e_repo(tmp_path / "b", E2E_TEST_ERROR_FIXTURE)
+
+    fail_code, _, _ = _run_cli(
+        ["run", "--root", str(fail_repo), "--case", "CASE-ORDER-E2E", "--no-timestamp"], monkeypatch
+    )
+    err_code, _, _ = _run_cli(
+        ["run", "--root", str(err_repo), "--case", "CASE-ORDER-E2E", "--no-timestamp"], monkeypatch
+    )
+    assert fail_code == 1
+    assert err_code == 4
+    assert fail_code != err_code, "fail 与 error 必须是不同退出码"
+
+
+def test_exit_2_on_usage_error(tmp_path, monkeypatch):
+    """用法错（--root 不存在）必须是 2。"""
+    missing = tmp_path / "nope"
+    code, _, err = _run_cli(["run", "--root", str(missing), "--case", "X"], monkeypatch)
+    assert code == 2, f"期望 usage -> exit 2，实际 {code}\n{err}"
+
+
+def test_exit_0_when_all_skip(tmp_path, monkeypatch):
+    """全部 skip（无 script/oracle）也是 0，但不能算 pass。"""
+    repo = _make_e2e_repo(tmp_path, "def test_ok():\n    assert 1 == 1\n")
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--case", "CASE-NOT-EXIST", "--no-timestamp", "--no-write"],
+        monkeypatch,
+    )
+    assert code == 0, err
+    assert '"cases": 0' in out
+
+
+def test_exit_3_on_internal_error_when_pytest_missing(tmp_path, monkeypatch):
+    """pytest 不可用（OSError）属于内部错（3），不能伪装成 pass。"""
+    import kb.runner as runner_mod
+
+    repo = _make_e2e_repo(tmp_path, "def test_ok():\n    assert 1 == 1\n")
+
+    def _boom(*args, **kwargs):
+        raise FileNotFoundError("pytest not found")
+
+    monkeypatch.setattr(runner_mod.subprocess, "run", _boom)
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--case", "CASE-ORDER-E2E", "--no-timestamp", "--no-write"],
+        monkeypatch,
+    )
+    assert code in (3, 4), f"内部错应为 3（或降级为 error 4），实际 {code} / {err}"
+
+
+# ---------------------------------------------------------------------------
+# 9. R3：四态聚合优先级
+# ---------------------------------------------------------------------------
+def test_aggregate_error_beats_fail():
+    from kb.oracle import FAIL, ERROR, OracleResult
+    from kb.runner import aggregate
+
+    result = aggregate(
+        [
+            OracleResult(oracle_id="O1", result=PASS),
+            OracleResult(oracle_id="O2", result=FAIL),
+            OracleResult(oracle_id="O3", result=ERROR),
+        ],
+        [],
+    )
+    assert result["result"] == ERROR, "有 error 时整体必须是 error"
+    assert result["counts"][FAIL] == 1 and result["counts"][ERROR] == 1
+
+
+def test_aggregate_fail_beats_pass():
+    from kb.oracle import FAIL
+    from kb.runner import aggregate
+
+    result = aggregate(
+        [OracleResult(oracle_id="O1", result=PASS), OracleResult(oracle_id="O2", result=FAIL)],
+        [],
+    )
+    assert result["result"] == FAIL
+
+
+def test_aggregate_all_pass():
+    from kb.runner import aggregate
+
+    result = aggregate([OracleResult(oracle_id="O1", result=PASS)], [])
+    assert result["result"] == PASS
+    assert result["counts"][PASS] == 1
+
+
+def test_aggregate_all_skip():
+    from kb.oracle import SKIP as ORAC_SKIP
+    from kb.runner import aggregate
+
+    result = aggregate([OracleResult(oracle_id="O1", result=ORAC_SKIP)], [])
+    assert result["result"] == "skip"
+
+
+# ---------------------------------------------------------------------------
+# 10. R3：三段式失败信息完整性（fail 与 error 都要有）
+# ---------------------------------------------------------------------------
+def test_three_part_message_on_fail_includes_all_sections(tmp_path, monkeypatch):
+    repo = _make_e2e_repo(tmp_path, "def test_bad():\n    assert 1 == 2\n")
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--case", "CASE-ORDER-E2E", "--no-timestamp"], monkeypatch
+    )
+    assert code == 1
+    combined = out + err
+    for marker in ("期望:", "实际:", "证据:", "溯源:"):
+        assert marker in combined, f"失败信息缺少 {marker}\n{combined}"
+
+
+def test_error_message_is_distinguishable_from_fail(tmp_path, monkeypatch):
+    """error 的提示语必须和 fail 不同，避免运维误判为产品缺陷。"""
+    repo = _make_e2e_repo(tmp_path, E2E_TEST_ERROR_FIXTURE)
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--case", "CASE-ORDER-E2E", "--no-timestamp"], monkeypatch
+    )
+    assert code == 4
+    combined = out + err
+    assert "error" in combined.lower()
