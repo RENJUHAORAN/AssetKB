@@ -1,5 +1,6 @@
 # 交接说明（一页纸）
 
+> **本文是"历史视角"的交接说明；最新状态以 [`STATUS.md`](STATUS.md) 为准。**
 > 给接手这件事的人：目标是什么、现在到哪了、怎么跑、还差什么。
 > 更新日期：2026-12-06　对应 commit：见 `git log -1`
 
@@ -24,7 +25,7 @@
 | 层 | 产出 | 验证 |
 |---|---|---|
 | 契约 | `schema/{node,edge,facts,report}.json` + `registry.yaml` | `validate_contract.py` problems=0 |
-| CLI | `kb build / check / reconcile / impact / probe / run` | 207 passed |
+| CLI | `kb build / check / reconcile / impact / probe / run` | 213 passed |
 | 适配器 | OpenAPI、Spring、Vue、HAR | 真仓 50 条对账 |
 | 真仓复测 | AI_Pro_04，总体 precision **0.94**（基线 0.89） | `BEFORE-AFTER.md` |
 | 前端定位治理 | `locator-gap.csv`（14 缺口）+ `TESTID-GUIDE.md` + 4 个 patch | `patches/README.md` |
@@ -80,7 +81,7 @@ Windows 注意：`python` 可能是 Microsoft Store 占位符，统一用 `py -3
 
 ```
 $ py -3 -m pytest -o addopts="" --tb=no -q
-207 passed in 40.77s
+213 passed in 40.77s
 
 $ py -3 tests/validate_contract.py
 nodes=6 edges=5 problems=0
@@ -161,7 +162,7 @@ git apply         F:/AI4TESTS/reports/retest/AI_Pro_04/patches/PR-0{1,2,3,4}.pat
 
 | 文档 | 为什么先读 |
 |---|---|
-| `docs/PITFALLS.md` | 32 个已经踩过的坑，能省掉你一半返工 |
+| `docs/PITFALLS.md` | 34 个已经踩过的坑，能省掉你一半返工 |
 | `docs/kb-cli-contract.md` | 命令契约（错误码、退出码、判定口径） |
 | `docs/TESTID-GUIDE.md` | 前端定位的规范与门禁，含"什么时候不需要 testid" |
 
@@ -171,5 +172,6 @@ git apply         F:/AI4TESTS/reports/retest/AI_Pro_04/patches/PR-0{1,2,3,4}.pat
 
 - 适配器是**正则/符号表**，不是编译器级 AST：泛型、注解处理器、反射注册、字符串拼 URL 覆盖不到
 - `spec/` 是文件事实源，无数据库/向量索引（规模大了再评估）
-- 没有执行引擎、没有 oracle 实现、没有缺陷系统对接（见 D3）
+- **执行与判定已实现**（`kb run` + oracle：assert / contract），不要再按"没有执行引擎"理解
+- 未做的部分：需求系统对接（G1）、缺陷系统对接（G2）、视觉 oracle（G5）——详见 `STATUS.md §3`
 - `state` 的源状态只在有 `getStatus()` 守卫时确定，否则记 `*`（**这是设计选择，不是 bug**）

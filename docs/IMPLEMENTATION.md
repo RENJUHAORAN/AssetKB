@@ -22,8 +22,9 @@
 | R4 --changed | ✅ | 改什么测什么：工作区+提交并集、SCRIPT 回溯 CASE |
 | R5 运行历史 | ✅ | `kb run --list/--diff`，追加合并不覆盖，可标 unstable |
 | R6 contract oracle | ✅ | O2 契约校验：$ref 内联、枚举/必填/嵌套、四态、三段式 |
+| R7 收尾 | ✅ | CLI 契约补 §7.5 kb run、CI 模板、台账 PF-020 关闭；新增 STATUS.md |
 
-验证：`py -3 -m pytest -o addopts="" --tb=no -q` → **207 passed**（含 oracle 46 条、runner 21 条、文档守卫 6 条、CI 守卫 8 条）。
+验证：`py -3 -m pytest -o addopts="" --tb=no -q` → **213 passed**（含 oracle 46、runner 43、contract 16、probe 9、文档守卫 12、CI 守卫 8）。
 
 ## ① 状态迁移回连事件（已完成）
 
@@ -71,6 +72,7 @@ GUARDS  ST-ORDER-ORDERSTATUS -> EV-ORDER-POST-API-ORDERS-ID-APPROVE
 
 ## 已知边界
 
+> 当前状态与缺口清单见 `docs/STATUS.md`。
 > 已知问题、根因与处置口径统一记录在 `docs/PITFALLS.md`（**34 条**，带 file:line 证据与“是否计入适配器精度”判定）。
 
 - 适配器是正则/符号表实现，**不是编译器级 AST**：泛型、注解处理器、反射注册、字符串拼 URL 覆盖不到，缺口写入 `degraded.notes`。

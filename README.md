@@ -60,7 +60,8 @@ tests/           golden 仓 + 负例 + 单测 + 文档一致性守卫
 
 | 文档 | 内容 |
 |---|---|
-| `docs/HANDOVER.md` | **先读这个**：目标、现状、交接基线、三个待决事项 |
+| `docs/STATUS.md` | **先读这个**：已完成 / 缺口清单 G1~G7 / 内网继续开发指南 |
+| `docs/HANDOVER.md` | 历史视角的交接说明（最新状态以 STATUS.md 为准） |
 | `docs/PITFALLS.md` | 踩坑台账（32 条），带 file:line 证据与"是否计入适配器精度"判定 |
 | `docs/kb-cli-contract.md` | CLI 契约：错误码、退出码、判定口径、CI 接入 |
 | `docs/extractor-contract.md` | 适配器契约 + 语言/框架能力矩阵 + 各语言坑位 |

@@ -110,3 +110,52 @@ def test_readme_indexes_key_docs():
 # ---------------------------------------------------------------------------
 def test_readme_lists_probe_command():
     assert "kb probe" in README.read_text(encoding="utf-8"), "README 命令表缺少 kb probe"
+
+
+# ---------------------------------------------------------------------------
+# 6. STATUS.md 是唯一入口：必须存在且含缺口清单
+# ---------------------------------------------------------------------------
+STATUS = REPO / "docs" / "STATUS.md"
+
+
+def test_status_doc_exists():
+    assert STATUS.is_file(), "docs/STATUS.md 不存在（它是唯一入口，不能删）"
+
+
+def test_status_doc_has_gap_table():
+    text = STATUS.read_text(encoding="utf-8")
+    gaps = re.findall(r"^### (G\d+) ", text, re.M)
+    assert len(gaps) >= 5, f"缺口清单至少 5 条，实际 {gaps}"
+    assert gaps == sorted(gaps, key=lambda g: int(g[1:])), f"缺口编号必须递增: {gaps}"
+    # 每条缺口必须有验收标准（否则无法关闭）
+    for gap in gaps:
+        block = text.split(f"### {gap} ", 1)[1].split("\n### ", 1)[0]
+        assert "验收" in block, f"{gap} 缺少验收标准"
+
+
+def test_status_doc_has_continue_guide():
+    text = STATUS.read_text(encoding="utf-8")
+    for marker in ("内网继续开发", "AI 接手提示词", "py -3 -m pytest"):
+        assert marker in text, f"STATUS.md 缺少继续开发相关内容: {marker}"
+
+
+# ---------------------------------------------------------------------------
+# 7. 入口文件必须指向 STATUS.md（防止新人和 AI 读错文档）
+# ---------------------------------------------------------------------------
+def test_handover_points_to_status():
+    assert "STATUS.md" in HANDOVER.read_text(encoding="utf-8")
+
+
+def test_readme_points_to_status():
+    assert "STATUS.md" in README.read_text(encoding="utf-8")
+
+
+def test_status_test_count_matches_implementation():
+    """STATUS.md 里写的测试数必须与 IMPLEMENTATION.md 一致（两处都不许漂）。"""
+    status_text = STATUS.read_text(encoding="utf-8")
+    impl_text = IMPLEMENTATION.read_text(encoding="utf-8")
+    status_nums = set(re.findall(r"\b(\d{3}) passed\b", status_text))
+    impl_nums = set(re.findall(r"\*\*(\d{3}) passed\*\*", impl_text))
+    assert status_nums, "STATUS.md 未写测试数"
+    assert impl_nums, "IMPLEMENTATION.md 未写测试数"
+    assert status_nums == impl_nums, f"两处测试数不一致: STATUS={status_nums} IMPL={impl_nums}"
