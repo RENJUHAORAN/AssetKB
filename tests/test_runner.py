@@ -508,3 +508,268 @@ def test_error_message_is_distinguishable_from_fail(tmp_path, monkeypatch):
     assert code == 4
     combined = out + err
     assert "error" in combined.lower()
+
+
+# ---------------------------------------------------------------------------
+# 11. R4：--changed 选片（改什么测什么）
+# ---------------------------------------------------------------------------
+R4_NODES = """apiVersion: kb/v1
+kind: NodeList
+metadata: {domain: order}
+nodes:
+  - id: EV-ORDER-A
+    type: event
+    title: A
+    domain: order
+    source: {kind: code, refs: [{ref_kind: code, file: src/a.py, line: 1}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {trigger: x}
+  - id: CASE-ORDER-A
+    type: case
+    title: A
+    domain: order
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {priority: P0}
+  - id: SCRIPT-ORDER-A
+    type: script
+    title: A
+    domain: order
+    source: {kind: code, refs: [{ref_kind: code, file: test_a.py, line: 1}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {path: test_a.py, framework: pytest}
+  - id: ORAC-ORDER-A
+    type: oracle
+    title: A
+    domain: order
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {kind: assert, fields: ["$.passed == True"]}
+  - id: EV-ORDER-B
+    type: event
+    title: B
+    domain: order
+    source: {kind: code, refs: [{ref_kind: code, file: src/b.py, line: 1}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {trigger: y}
+  - id: CASE-ORDER-B
+    type: case
+    title: B
+    domain: order
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {priority: P1}
+  - id: SCRIPT-ORDER-B
+    type: script
+    title: B
+    domain: order
+    source: {kind: code, refs: [{ref_kind: code, file: test_b.py, line: 1}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    owner: t
+    status: active
+    tags: []
+    external_ids: []
+    content_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+    props: {path: test_b.py, framework: pytest}
+"""
+
+R4_EDGES = """apiVersion: kb/v1
+kind: EdgeList
+metadata: {domain: order}
+edges:
+  - from: SCRIPT-ORDER-A
+    to: CASE-ORDER-A
+    predicate: EXECUTES
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+  - from: ORAC-ORDER-A
+    to: CASE-ORDER-A
+    predicate: ASSERTS
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+  - from: CASE-ORDER-A
+    to: EV-ORDER-A
+    predicate: COVERS
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+  - from: SCRIPT-ORDER-B
+    to: CASE-ORDER-B
+    predicate: EXECUTES
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+  - from: ORAC-ORDER-A
+    to: CASE-ORDER-B
+    predicate: ASSERTS
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+  - from: CASE-ORDER-B
+    to: EV-ORDER-B
+    predicate: COVERS
+    source: {kind: manual, refs: [{ref_kind: manual, by: t, at: "2026-12-06T00:00:00Z"}]}
+    confidence: high
+    valid_from: "2026-12-06"
+    valid_to: null
+    status: active
+    version: 1
+    updated_at: "2026-12-06T00:00:00Z"
+"""
+
+
+def _make_r4_repo(base: Path) -> Path:
+    """建一个 git 仓，含 A/B 两组独立链路。"""
+    import subprocess
+
+    base.mkdir(parents=True, exist_ok=True)
+    (base / "spec" / "nodes").mkdir(parents=True, exist_ok=True)
+    (base / "spec" / "edges").mkdir(parents=True, exist_ok=True)
+    (base / "spec" / "nodes" / "order.yaml").write_text(R4_NODES, encoding="utf-8")
+    (base / "spec" / "edges" / "order.yaml").write_text(R4_EDGES, encoding="utf-8")
+    (base / "src").mkdir(exist_ok=True)
+    (base / "src" / "a.py").write_text("# a\n", encoding="utf-8")
+    (base / "src" / "b.py").write_text("# b\n", encoding="utf-8")
+    (base / "test_a.py").write_text("def test_a():\n    assert True\n", encoding="utf-8")
+    (base / "test_b.py").write_text("def test_b():\n    assert True\n", encoding="utf-8")
+    for cmd in (
+        ["git", "init", "-q"],
+        ["git", "add", "-A"],
+        ["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init"],
+    ):
+        subprocess.run(cmd, cwd=base, capture_output=True)
+    return base
+
+
+def test_r4_changed_picks_only_affected_case(tmp_path, monkeypatch):
+    repo = _make_r4_repo(tmp_path / "r4")
+    (repo / "src" / "a.py").write_text("# a changed\n", encoding="utf-8")
+
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--changed", "--base", "HEAD", "--dry-run"], monkeypatch
+    )
+    assert code == 0, err
+    assert "CASE-ORDER-A" in out
+    assert "CASE-ORDER-B" not in out, f"不该选中 B\n{out}"
+
+
+def test_r4_changed_detects_uncommitted_changes(tmp_path, monkeypatch):
+    """工作区未提交的改动也必须被选中（曾用 base...HEAD 导致漏选）。"""
+    repo = _make_r4_repo(tmp_path / "r4")
+    (repo / "src" / "b.py").write_text("# b changed\n", encoding="utf-8")
+    status = __import__("subprocess").run(
+        ["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True, encoding="utf-8"
+    )
+    assert "src/b.py" in status.stdout, "夹具未产生未提交改动"
+
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--changed", "--base", "HEAD", "--dry-run"], monkeypatch
+    )
+    assert code == 0, err
+    assert "CASE-ORDER-B" in out, f"未提交改动未触发选片\n{out}"
+
+
+def test_r4_changed_no_match_is_reported(tmp_path, monkeypatch):
+    repo = _make_r4_repo(tmp_path / "r4")
+    (repo / "unrelated.txt").write_text("x\n", encoding="utf-8")
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--changed", "--base", "HEAD", "--dry-run"], monkeypatch
+    )
+    # 未命中任何 case -> 用法错（要求显式选择器）
+    assert code == 2
+    assert "未命中" in err
+
+
+
+
+def test_r4_changed_script_file_maps_to_its_case(tmp_path, monkeypatch):
+    """只改测试脚本时，要顺 EXECUTES 边回溯到 CASE。"""
+    repo = _make_r4_repo(tmp_path / "r4")
+    (repo / "test_a.py").write_text("def test_a():\n    assert 1 == 1\n", encoding="utf-8")
+
+    code, out, err = _run_cli(
+        ["run", "--root", str(repo), "--changed", "--base", "HEAD", "--dry-run"], monkeypatch
+    )
+    assert code == 0, err
+    assert "CASE-ORDER-A" in out
+    assert "CASE-ORDER-B" not in out

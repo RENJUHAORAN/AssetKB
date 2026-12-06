@@ -82,8 +82,23 @@ def _head(root: Path) -> str:
 
 
 def _changed_files(root: Path, base: str) -> set[str]:
-    out = _git(root, "diff", "--name-only", f"{base}...HEAD")
-    return {line.strip().replace("\\", "/") for line in out.splitlines() if line.strip()}
+    """返回变更文件集合。
+
+    两次比较取并集（踩过的坑）：
+      - `base...HEAD`：分支相对基线的提交差异 —— CI / PR 场景
+      - `base`（工作区）：本地未提交改动 —— 开发场景
+    只用前者会漏掉"改了还没提交"的文件，导致 --changed 静默选空。
+    """
+    files: set[str] = set()
+    for args in (("diff", "--name-only", f"{base}...HEAD"), ("diff", "--name-only", base)):
+        try:
+            out = _git(root, *args)
+        except UsageError:
+            continue
+        for line in out.splitlines():
+            if line.strip():
+                files.add(line.strip().replace("\\", "/"))
+    return files
 
 
 def _evidence_files(item: Item) -> set[str]:
@@ -426,6 +441,9 @@ def _select_args(args) -> tuple[list[str], list[str]]:
     if getattr(args, "changed", False):
         base = args.base or "HEAD~1"
         changed = _changed_files(_root(args), base)
+        # 脚本文件变更本身也是"改了什么"：命中 SCRIPT-* 节点，
+        # 否则只改测试脚本时 --changed 会选空（真实踩过）
+        changed.update(_scripts_touching(_root(args), changed))
         # 复用 impact 的选片逻辑：改了什么 -> 受影响节点 -> 相关 case
         spec = load_spec(_root(args))
         adj: dict[str, set[str]] = {}
@@ -442,12 +460,36 @@ def _select_args(args) -> tuple[list[str], list[str]]:
                 nxt |= adj.get(node, set())
             frontier = nxt - visited
             visited |= frontier
-        cases.extend(
-            nid for nid in visited if nid.startswith("CASE-")
-        )
+        # 图遍历结果里如果有 SCRIPT-*，要顺 EXECUTES 边回溯到它的 CASE，
+        # 否则"只改测试脚本"时选不中任何用例（R4 实测踩到）
+        script_to_case = {
+            str(e.data.get("from")): str(e.data.get("to"))
+            for e in spec.edges
+            if e.data.get("predicate") == "EXECUTES"
+        }
+        for nid in visited:
+            if nid.startswith("CASE-"):
+                cases.append(nid)
+            elif nid.startswith("SCRIPT-") and nid in script_to_case:
+                cases.append(script_to_case[nid])
         if not cases:
             print(f"[run] --changed 未命中任何 case（base={base}, 变更 {len(changed)} 文件）", file=sys.stderr)
     return sorted(set(cases)), sorted(set(events))
+
+
+def _scripts_touching(root: Path, changed: set[str]) -> set[str]:
+    """返回被变更文件命中的 script 的文件路径集合（与 evidence 同一口径，仅做兜底）。"""
+    spec = load_spec(root)
+    hits: set[str] = set()
+    for node in spec.nodes:
+        if node.data.get("type") != "script":
+            continue
+        path = (node.data.get("props") or {}).get("path")
+        if path and str(path).replace("\\", "/") in changed:
+            for ref in ((node.data.get("source") or {}).get("refs") or []):
+                if ref.get("file"):
+                    hits.add(str(ref["file"]).replace("\\", "/"))
+    return hits
 
 
 def cmd_run(args) -> int:
@@ -700,7 +742,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--case", nargs="*", help="按用例 ID 选")
     p_run.add_argument("--event", nargs="*", help="按业务事件 ID 选")
     p_run.add_argument("--changed", action="store_true", help="按 git 变更选（复用 impact）")
-    p_run.add_argument("--depth", type=int, default=2)
+    p_run.add_argument("--base", help="--changed 的比较基线（默认 HEAD~1）")
+    p_run.add_argument("--depth", type=int, default=2, help="--changed 的图遍历跳数")
     p_run.add_argument("--env", help="环境 ID，写进 RUN 节点")
     p_run.add_argument("--suite", help="按 tag 选（预留）")
     p_run.add_argument("--domain", help="RUN 节点所属域")
