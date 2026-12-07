@@ -176,3 +176,30 @@ def test_version_bumps_only_changed_node(tmp_path):
     nodes = {n.id: n.data for n in read_back(tmp_path).nodes}
     assert nodes["API-ORDER-APPROVE"]["version"] == 2
     assert nodes["API-ORDER-CREATE"]["version"] == 1
+
+
+def test_pf016_invalid_api_path_rejected():
+    """PF-016：含中文注释/空格的 path 不得生成节点，记 skipped。"""
+    result = build(
+        f(
+            "http_route",
+            "BAD-PATH",
+            "api",
+            {
+                "method": "GET",
+                "path": "/api/loans/分页查询图书",
+                "framework": "openapi",
+            },
+        )
+    )
+    ids = [n["id"] for n in result.nodes]
+    assert not any("BAD" in i for i in ids), f"脏 path 不应生成节点: {ids}"
+    assert any("path 不合法" in s for s in result.skipped), f"skipped 应记录拒收原因: {result.skipped}"
+
+
+def test_pf016_valid_path_still_works():
+    """PF-016：合法 path 不受影响。"""
+    result = build(
+        f("http_route", "APPROVE", "api", {"method": "POST", "path": "/orders/{id}/approve", "framework": "openapi"})
+    )
+    assert "API-ORDER-APPROVE" in [n["id"] for n in result.nodes]

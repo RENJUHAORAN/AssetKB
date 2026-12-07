@@ -418,6 +418,105 @@ ORAC-ORDER-APPROVE-STATE  FAIL
 
 ---
 
+## 7.6 `kb generate` —— 脚本生成（用例 → pytest 代码）
+
+```bash
+kb generate --case CASE-ORDER-APPROVE-MAIN --write
+kb generate --case CASE-ORDER-APPROVE-MAIN            # dry-run，输出 JSON
+```
+
+| 参数 | 说明 |
+|---|---|
+| `--case <ID>` | 必填。用例 ID |
+| `--domain <d>` | 脚本所属域（默认从 case 节点读） |
+| `--write` | 写入脚本文件 + SCRIPT 节点 + EXECUTES 边到 spec |
+
+行为：读 CASE steps/expected + 关联 API（经 COVERS 边）→ 模板生成 pytest 脚本 → `--write` 时写文件 + spec。
+
+**确定性**（P1）：模板驱动，同输入同输出。`generator_version` 写入 `SCRIPT-*.props`。
+
+退出码：`0` 成功；`2` 用法错误（case 不存在）。
+
+---
+
+## 7.7 `kb triage` —— 缺陷归因 + 确认入库
+
+```bash
+# 步骤1：从 kb run 失败结果产出 DEF-* 候选
+kb triage --run-file reports/run.json --out reports/triage.json
+
+# 步骤2：人工编辑 triage.json，把 confirmed 改为 true
+
+# 步骤3：确认入库
+kb triage --confirm reports/triage.json --write
+```
+
+| 参数 | 说明 |
+|---|---|
+| `--run-file <f>` | kb run 的 JSON 输出文件 |
+| `--run-id <ID>` | 从 `spec/runs/` 查找的 RUN ID |
+| `--confirm <f>` | 确认入库：读取 triage JSON，把 `confirmed=true` 的候选写入 spec |
+| `--write` | 与 `--confirm` 配合，实际写入 spec |
+| `--format md` | 输出 Markdown 人读报告 |
+
+行为：
+- 归因模式（`--run-file`）：读 run 结果 → 提取 fail/error 的 case → 经 COVERS 边回溯 event/api → 产出 DEF-* 候选 + FAILED_IN/CAUSED_BY 边建议
+- 确认模式（`--confirm --write`）：读 triage JSON → 过滤 `confirmed=true` → 写入 DEF-* 节点 + 边到 spec
+
+**不自动创建缺陷单**：候选 `confirmed` 默认 `false`，人工确认后才入库。
+
+严重度推断：`error` → P1（环境问题优先）；`fail` → P2（功能缺陷）。
+
+退出码：`0` 成功（含无候选的 skip）。
+
+---
+
+## 7.8 `kb derive` —— 用例推导（图结构驱动 11 种方法论）
+
+```bash
+kb derive --from REQ-ORDER-APPROVE --write
+kb derive --from REQ-ORDER-APPROVE            # dry-run，输出 JSON
+```
+
+| 参数 | 说明 |
+|---|---|
+| `--from <ID>` | 必填。需求 ID（REQ-*） |
+| `--domain <d>` | 用例所属域（默认从 REQ 节点读） |
+| `--write` | 写入 spec（CASE 节点 + COVERS/DERIVED_FROM 边） |
+
+行为：读 REQ acceptance_criteria + 查关联 EV/ST/ROLE（经 DERIVED_FROM/GUARDS/AUTHORIZES 边）→ 按 11 种方法论生成 CASE-* 节点。
+
+**方法论**（图结构自动驱动选择）：等价类划分 / 边界值分析 / 场景法 / 状态机测试 / 判定表 / 因果图 / 正交实验法 / 权限矩阵 / 错误推测 / 异常路径 / 契约校验。
+
+**确定性**（P1）：模板驱动，同输入同输出。
+
+退出码：`0` 成功；`2` 用法错误（REQ 不存在）。
+
+---
+
+## 7.9 `kb write-oracle` —— Oracle 编写（自然语言 → assert）
+
+```bash
+kb write-oracle --case CASE-ORDER-APPROVE-MAIN --write
+kb write-oracle --case CASE-ORDER-APPROVE-MAIN    # dry-run，输出 JSON
+```
+
+| 参数 | 说明 |
+|---|---|
+| `--case <ID>` | 必填。用例 ID |
+| `--domain <d>` | oracle 所属域 |
+| `--write` | 写入 spec（ORAC 节点 + ASSERTS 边） |
+
+行为：读 CASE expected → 规则映射为 assert 表达式 → AST 白名单编译校验 → 编译通过的生成 ORAC-* 节点 + ASSERTS 边。
+
+**规则映射**：`"状态 = APPROVED"` → `$.state == 'APPROVED'`；`"HTTP 200"` → `$.status == 200`；`"列表非空"` → `len($.items) > 0`。
+
+**安全红线**：编译失败（E012）的 oracle 不入库，绝不兜底。
+
+退出码：`0` 成功；`2` 用法错误。
+
+---
+
 ## 8. CI 集成
 
 ### 8.1 GitHub Actions

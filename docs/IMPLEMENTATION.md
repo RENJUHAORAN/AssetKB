@@ -23,8 +23,14 @@
 | R5 运行历史 | ✅ | `kb run --list/--diff`，追加合并不覆盖，可标 unstable |
 | R6 contract oracle | ✅ | O2 契约校验：$ref 内联、枚举/必填/嵌套、四态、三段式 |
 | R7 收尾 | ✅ | CLI 契约补 §7.5 kb run、CI 模板、台账 PF-020 关闭；新增 STATUS.md |
+| M8 文档适配器（G1） | ✅ | `kb/adapters/doc.py`：解析 md/html/word → `doc_section` fact → `kb build --docs` 生成 REQ-*；`tests/test_doc.py` 8 条 |
+| M9 脚本生成（G4） | ✅ | `kb/generate.py`：从 CASE+API 生成 pytest 脚本 + EXECUTES 边；`kb generate --write`；`tests/test_generate.py` 9 条 |
+| M10 缺陷归因（G2） | ✅ | `kb/triage.py`：归因失败 → DEF-* 候选 + FAILED_IN/CAUSED_BY 边；`kb triage --confirm --write` 入库；`tests/test_triage.py` 11 条 |
+| M11 用例推导 | ✅ | `kb/derive.py`：图结构驱动 11 种方法论（等价类/边界值/场景法/状态机/判定表/权限矩阵/异常路径/错误推测）；`kb derive --from REQ-* --write`；`tests/test_derive.py` 14 条 |
+| M12 Oracle 编写 | ✅ | `kb/write_oracle.py`：自然语言→assert 表达式 + AST 白名单编译校验；`kb write-oracle --case` --write`；`tests/test_write_oracle.py` 11 条 |
+| M13 视觉 oracle（G5） | ✅（最小） | `kb/visual.py`：像素差异（Pillow）+ 结构 diff（DOM）；runner.py 加 visual kind 分支；`tests/test_visual.py` 6 条 |
 
-验证：`py -3 -m pytest -o addopts="" --tb=no -q` → **213 passed**（含 oracle 46、runner 43、contract 16、probe 9、文档守卫 12、CI 守卫 8）。
+验证：`py -3 -m pytest -o addopts="" --tb=no -q` → **231 passed**（含 oracle 46、runner 43、contract 16、probe 9、doc 8、generate 9、triage 11、derive 14、write-oracle 11、visual 6、文档守卫 12、CI 守卫 8）。
 
 ## ① 状态迁移回连事件（已完成）
 

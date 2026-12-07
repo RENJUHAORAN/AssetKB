@@ -29,6 +29,22 @@ py -3 -m kb probe --frontend ./frontend/src --out locator-gap.csv
 py -3 -m kb run --case CASE-ORDER-APPROVE-MAIN --contract apis/order.openapi.yaml
 py -3 -m kb run --changed --base origin/main
 py -3 -m kb run --list
+
+# 6) 从需求文档生成 REQ 资产（md/html/word）
+py -3 -m kb build --domain order --docs specs/requirements/*.md --write
+
+# 7) 从用例+接口生成 pytest 脚本
+py -3 -m kb generate --case CASE-ORDER-APPROVE-MAIN --write
+
+# 8) 执行失败后归因缺陷
+py -3 -m kb triage --run-file reports/run.json --out reports/triage.json
+py -3 -m kb triage --confirm reports/triage.json --write
+
+# 9) 从需求推导测试用例（11 种方法论）
+py -3 -m kb derive --from REQ-ORDER-APPROVE --write
+
+# 10) 从用例 expected 生成 assert oracle
+py -3 -m kb write-oracle --case CASE-ORDER-APPROVE-MAIN --write
 ```
 
 > Windows 上 `python` 可能是 Microsoft Store 占位符，统一用 `py -3`。
@@ -44,6 +60,10 @@ py -3 -m kb run --list
 | `kb probe` | 前端定位缺口清单（P0/P1/P2 + 建议 testid）；`--max-p0 N` 可当门禁 | 0 / 1（超限） |
 | `kb run` | 选→跑→判：调 pytest + oracle（assert/contract），产 RUN-* | 0 / 1 fail / 2 / 3 / **4 error** |
 | `kb run --list/--diff` | 运行历史与前后对比（只读，不执行） | 0 |
+| `kb generate` | 从 CASE+API 生成 pytest 脚本 + EXECUTES 边（模板驱动，可重复生成） | 0 / 2 |
+| `kb triage` | kb run 失败后归因：产出 DEF-* 候选 + FAILED_IN/CAUSED_BY 边建议；`--confirm --write` 入库 | 0 |
+| `kb derive` | 从 REQ 推导测试用例（图结构驱动 11 种方法论） | 0 / 2 |
+| `kb write-oracle` | 从 CASE expected 生成 assert oracle（规则映射 + AST 编译校验） | 0 / 2 |
 
 ## 目录
 

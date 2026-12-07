@@ -354,6 +354,18 @@ def evaluate_for_case(
             )
             continue
 
+        if kind == "visual":
+            from kb.visual import evaluate_visual
+
+            results.append(
+                evaluate_visual(
+                    oracle.id, props, payload,
+                    evidence=evidence,
+                    trace=trace or [case_id],
+                )
+            )
+            continue
+
         results.append(skip_oracle(oracle.id, f"暂不支持的 oracle 类型: {kind}"))
     return results
 

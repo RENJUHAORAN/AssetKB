@@ -22,7 +22,7 @@ PITFALLS = REPO / "docs" / "pitfalls.yaml"
 
 EVIDENCE_RE = re.compile(r"^(external:)?(.+):(\d+)$")
 # 宽松的"外部仓"根目录：仅用于让 external: 证据也可校验（本机存在时才校验）
-EXTERNAL_ROOTS = [Path("F:/AI_Pro_04")]
+EXTERNAL_ROOTS = [Path("F:/AI_Pro_04"), Path("E:/booknest-demo")]
 
 
 def _resolve(path_text: str) -> Path | None:

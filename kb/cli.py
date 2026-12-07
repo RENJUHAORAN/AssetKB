@@ -191,6 +191,10 @@ def _adapter_docs(args, root: Path, commit: str) -> list[dict]:
         from kb.adapters.traffic import TrafficAdapter
 
         docs.append(TrafficAdapter().extract({**options, "files": list(args.traffic)}))
+    if args.docs:
+        from kb.adapters.doc import DocAdapter
+
+        docs.append(DocAdapter().extract({**options, "files": list(args.docs)}))
     return docs
 
 
@@ -198,8 +202,8 @@ def cmd_build(args) -> int:
     root = _root(args)
     if not args.domain:
         raise UsageError("build 需要 --domain")
-    if not any([args.openapi, args.backend, args.frontend, args.traffic]):
-        raise UsageError("至少指定一个来源：--openapi / --backend / --frontend / --traffic")
+    if not any([args.openapi, args.backend, args.frontend, args.traffic, args.docs]):
+        raise UsageError("至少指定一个来源：--openapi / --backend / --frontend / --traffic / --docs")
 
     commit = args.commit or _head(root)
     docs = _adapter_docs(args, root, commit)
@@ -761,6 +765,251 @@ def cmd_impact(args) -> int:
 
 
 # ---------------------------------------------------------------------------
+# generate
+# ---------------------------------------------------------------------------
+def cmd_generate(args) -> int:
+    from kb.generate import generate_script, write_script, GENERATOR_VERSION
+
+    root = _root(args)
+    spec = load_spec(root)
+    case_id = args.case
+
+    try:
+        result = generate_script(spec, case_id, domain=args.domain)
+    except ValueError as exc:
+        raise UsageError(str(exc)) from exc
+
+    if args.write:
+        # 1. 写脚本文件
+        path = write_script(root, result)
+        print(f"[generate] 脚本写入 {path}", file=sys.stderr)
+
+        # 2. 写 SCRIPT 节点 + EXECUTES 边到 spec
+        from kb.write import write_spec
+        domain = args.domain or result.node.get("domain", "demo")
+        stats = write_spec(
+            root=root,
+            domain=domain,
+            nodes=[result.node],
+            edges=[result.edge],
+            now=None,
+        )
+        print(f"[generate] spec 写入: {stats}", file=sys.stderr)
+
+    # 输出结果信封
+    envelope = {
+        "schema_version": "1.0",
+        "command": "generate",
+        "status": "pass",
+        "script_id": result.script_id,
+        "case_id": result.case_id,
+        "path": result.path,
+        "api": result.api_summary,
+        "generator_version": GENERATOR_VERSION,
+        "content": result.content if not args.write else None,
+    }
+    if not args.no_timestamp:
+        from datetime import datetime, timezone
+        envelope["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    print(json.dumps(envelope, ensure_ascii=False, indent=2))
+    return EXIT_OK
+
+
+# ---------------------------------------------------------------------------
+# triage
+# ---------------------------------------------------------------------------
+def cmd_triage(args) -> int:
+    from kb.triage import triage_failure, triage_from_file, render_triage_report, confirm_triage
+
+    root = _root(args)
+
+    # --confirm 模式：读 triage JSON，把 confirmed=true 的写入 spec
+    if getattr(args, "confirm", None):
+        triage_path = Path(args.confirm)
+        if not triage_path.is_file():
+            raise UsageError(f"triage 文件不存在: {triage_path}")
+        if not getattr(args, "write", False):
+            raise UsageError("--confirm 需要 --write 才能写入 spec")
+        result = confirm_triage(triage_path, root, domain=args.domain)
+        print(f"[triage] 确认 {result.confirmed_count} 个，跳过 {result.skipped_count} 个", file=sys.stderr)
+        print(f"[triage] 写入 {result.written_nodes} 节点 + {result.written_edges} 边", file=sys.stderr)
+        if result.defect_ids:
+            print(f"[triage] DEF IDs: {', '.join(result.defect_ids)}", file=sys.stderr)
+        envelope_out = {
+            "schema_version": "1.0",
+            "command": "triage",
+            "status": "pass",
+            "confirmed_count": result.confirmed_count,
+            "skipped_count": result.skipped_count,
+            "written_nodes": result.written_nodes,
+            "written_edges": result.written_edges,
+            "defect_ids": result.defect_ids,
+        }
+        print(json.dumps(envelope_out, ensure_ascii=False, indent=2))
+        return EXIT_OK
+
+    spec = load_spec(root)
+
+    # 获取 run 信封
+    envelope = None
+    if args.run_file:
+        run_path = Path(args.run_file)
+        if not run_path.is_file():
+            raise UsageError(f"run 文件不存在: {run_path}")
+        envelope = json.loads(run_path.read_text(encoding="utf-8"))
+    elif args.run_id:
+        # 从 spec/runs/ 查找
+        from kb.runner import load_runs
+        domain = args.domain or "order"
+        runs = load_runs(root, domain)
+        run_node = None
+        for n in runs:
+            if n.get("id") == args.run_id:
+                run_node = n
+                break
+        if run_node is None:
+            raise UsageError(f"未找到 RUN: {args.run_id}")
+        # 构造信封
+        props = run_node.get("props") or {}
+        envelope = {
+            "run_id": run_node.get("id"),
+            "result": props.get("result"),
+            "oracles": [],
+            "scripts": [],
+        }
+    else:
+        raise UsageError("需要 --run-file 或 --run-id")
+
+    candidates = triage_failure(envelope, spec, domain=args.domain)
+
+    # 输出
+    report_data = {
+        "schema_version": "1.0",
+        "command": "triage",
+        "status": "pass" if candidates else "skip",
+        "run_id": envelope.get("run_id"),
+        "candidate_count": len(candidates),
+        "candidates": [c.to_dict() for c in candidates],
+        "note": "候选不自动入库。确认步骤：编辑此 JSON 把 confirmed 改为 true，然后执行 kb triage --confirm <此文件> --write",
+    }
+    if not args.no_timestamp:
+        from datetime import datetime, timezone
+        report_data["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    if args.format == "md":
+        print(render_triage_report(candidates))
+    else:
+        print(json.dumps(report_data, ensure_ascii=False, indent=2))
+
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(
+            json.dumps(report_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+
+    if candidates:
+        print(f"[triage] 产出 {len(candidates)} 个 DEF-* 候选（需人工确认）", file=sys.stderr)
+    else:
+        print("[triage] 无失败用例，不需要归因", file=sys.stderr)
+
+    return EXIT_OK
+
+
+# ---------------------------------------------------------------------------
+# derive
+# ---------------------------------------------------------------------------
+def cmd_derive(args) -> int:
+    from kb.derive import derive_cases, DERIVE_VERSION
+
+    root = _root(args)
+    spec = load_spec(root)
+    req_id = args.from_req
+
+    try:
+        result = derive_cases(spec, req_id, domain=args.domain)
+    except ValueError as exc:
+        raise UsageError(str(exc)) from exc
+
+    if args.write:
+        from kb.write import write_spec
+        domain = args.domain or result.domain
+        stats = write_spec(
+            root=root, domain=domain,
+            nodes=result.nodes, edges=result.edges, now=None,
+        )
+        print(f"[derive] 写入 {stats.get('nodes_created', 0)} 节点 + {stats.get('edges_created', 0)} 边", file=sys.stderr)
+
+    envelope = {
+        "schema_version": "1.0",
+        "command": "derive",
+        "status": "pass",
+        "req_id": req_id,
+        "case_count": len(result.cases),
+        "methodologies": result.methodologies_used,
+        "cases": [
+            {"case_id": c.case_id, "title": c.title, "methodology": c.methodology,
+             "priority": c.priority, "kind": c.kind}
+            for c in result.cases
+        ],
+        "notes": result.notes,
+        "derive_version": DERIVE_VERSION,
+    }
+    if not args.no_timestamp:
+        from datetime import datetime, timezone
+        envelope["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    print(json.dumps(envelope, ensure_ascii=False, indent=2))
+    return EXIT_OK
+
+
+# ---------------------------------------------------------------------------
+# write-oracle
+# ---------------------------------------------------------------------------
+def cmd_write_oracle(args) -> int:
+    from kb.write_oracle import write_oracle, WRITE_ORACLE_VERSION
+
+    root = _root(args)
+    spec = load_spec(root)
+
+    try:
+        result = write_oracle(spec, args.case, domain=args.domain)
+    except ValueError as exc:
+        raise UsageError(str(exc)) from exc
+
+    if args.write:
+        from kb.write import write_spec
+        domain = args.domain or result.domain
+        stats = write_spec(
+            root=root, domain=domain,
+            nodes=result.nodes, edges=result.edges, now=None,
+        )
+        print(f"[write-oracle] 写入 {stats.get('nodes_created', 0)} 节点 + {stats.get('edges_created', 0)} 边", file=sys.stderr)
+
+    envelope = {
+        "schema_version": "1.0",
+        "command": "write-oracle",
+        "status": "pass",
+        "case_id": args.case,
+        "draft_count": len(result.drafts),
+        "compiled_count": sum(1 for d in result.drafts if d.compiled),
+        "drafts": [
+            {"oracle_id": d.oracle_id, "expression": d.expression,
+             "source": d.source_text, "compiled": d.compiled, "error": d.error}
+            for d in result.drafts
+        ],
+        "notes": result.notes,
+        "write_oracle_version": WRITE_ORACLE_VERSION,
+    }
+    if not args.no_timestamp:
+        from datetime import datetime, timezone
+        envelope["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    print(json.dumps(envelope, ensure_ascii=False, indent=2))
+    return EXIT_OK
+
+
+# ---------------------------------------------------------------------------
 # parser
 # ---------------------------------------------------------------------------
 def build_parser() -> argparse.ArgumentParser:
@@ -789,6 +1038,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--backend")
     p_build.add_argument("--frontend")
     p_build.add_argument("--traffic", nargs="*", default=[])
+    p_build.add_argument("--docs", nargs="*", default=[], help="需求文档（.md/.html/.docx）")
     p_build.add_argument("--owner")
     p_build.add_argument("--commit")
     p_build.add_argument("--now")
@@ -837,6 +1087,36 @@ def build_parser() -> argparse.ArgumentParser:
     p_imp.add_argument("--files", nargs="*")
     p_imp.add_argument("--depth", type=int, default=2)
     p_imp.set_defaults(func=cmd_impact)
+
+    p_gen = sub.add_parser("generate", help="从 CASE + API 生成 pytest 脚本")
+    add_common(p_gen)
+    p_gen.add_argument("--case", required=True, help="用例 ID")
+    p_gen.add_argument("--domain", help="脚本所属域")
+    p_gen.add_argument("--write", action="store_true", help="写入脚本文件 + spec")
+    p_gen.set_defaults(func=cmd_generate)
+
+    p_tri = sub.add_parser("triage", help="从 kb run 失败结果产出 DEF-* 候选")
+    add_common(p_tri)
+    p_tri.add_argument("--run-file", help="kb run 的 JSON 输出文件")
+    p_tri.add_argument("--run-id", help="从 spec/runs/ 查找的 RUN ID")
+    p_tri.add_argument("--domain", help="缺陷所属域")
+    p_tri.add_argument("--confirm", help="确认入库：读取 triage JSON，把 confirmed=true 的候选写入 spec")
+    p_tri.add_argument("--write", action="store_true", help="与 --confirm 配合，实际写入 spec")
+    p_tri.set_defaults(func=cmd_triage)
+
+    p_der = sub.add_parser("derive", help="从 REQ 推导测试用例（图结构驱动 11 种方法论）")
+    add_common(p_der)
+    p_der.add_argument("--from", dest="from_req", required=True, help="需求 ID（REQ-*）")
+    p_der.add_argument("--domain", help="用例所属域")
+    p_der.add_argument("--write", action="store_true", help="写入 spec")
+    p_der.set_defaults(func=cmd_derive)
+
+    p_wo = sub.add_parser("write-oracle", help="从 CASE expected 生成 assert oracle")
+    add_common(p_wo)
+    p_wo.add_argument("--case", required=True, help="用例 ID")
+    p_wo.add_argument("--domain", help="oracle 所属域")
+    p_wo.add_argument("--write", action="store_true", help="写入 spec")
+    p_wo.set_defaults(func=cmd_write_oracle)
 
     return parser
 

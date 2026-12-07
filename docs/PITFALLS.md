@@ -42,7 +42,7 @@
 | PF-013 | 抽取 / 适配器 | 适配器实现错 | 定位器找不到页面时被静默丢弃 | 已修 | 是 |
 | PF-014 | 抽取 / 适配器 | 环境/工具链问题 | 扫描 node_modules/dist 并命中同名目录 | 已修 | 否（degraded_sources） |
 | PF-015 | 抽取 / 适配器 | 模型表达不了现实 | 错误码枚举被建模成状态机 | 接受为已知限制 | 否（manual_adjudication） |
-| PF-016 | 抽取 / 适配器 | 适配器实现错 | 注释文本经错误路径污染节点 ID | 待修 | 是 |
+| PF-016 | 抽取 / 适配器 | 适配器实现错 | 注释文本经错误路径污染节点 ID | 已修 | 是 |
 | PF-017 | 抽取 / 适配器 | 适配器实现错 | 迁移证据只挂在枚举文件上 | 已修 | 是 |
 | PF-018 | 抽取 / 适配器 | 适配器实现错 | 合成器忽略 subject_hint 导致 UNNAMED | 已修 | 是 |
 | PF-019 | 抽取 / 适配器 | 适配器实现错 | snippet_hash 用相对路径计算导致全量 W106 | 已修 | 是 |
@@ -50,7 +50,7 @@
 | PF-021 | 建模 | 模型表达不了现实 | 数据管道仓里事件语义不成立 | 接受为已知限制 | 否（scope_exclusion） |
 | PF-022 | 建模 | 模型表达不了现实 | 跨域引用缺少归属边导致 E010 | 接受为已知限制 | 否（scope_exclusion） |
 | PF-023 | 组织 / 流程 | 仓库缺少可抽取约定 | 前端无 testid，定位契约整体缺失 | 治理中 | 否（coverage_ceiling） |
-| PF-024 | 组织 / 流程 | 仓库缺少可抽取约定 | 前端调用集中封装，页面归属需 import 图 | 待修 | 否（coverage_ceiling） |
+| PF-024 | 组织 / 流程 | 仓库缺少可抽取约定 | 前端调用集中封装，页面归属需 import 图 | 已修 | 否（coverage_ceiling） |
 | PF-025 | 运维 / 工具链 | 仓库缺少可抽取约定 | 无静态 OpenAPI，契约获取依赖运行时 | 接受为已知限制 | 否（coverage_ceiling） |
 | PF-026 | 组织 / 流程 | 文档与代码不一致 | 文档标题带中文注解，金标准解析需归一化 | 已修 | 否（doc_drift_count） |
 | PF-027 | 组织 / 流程 | 文档与代码不一致 | 金标准与适配器同源会低估误差 | 已修 | 否（measurement_bias） |
@@ -233,12 +233,12 @@
 
 ### PF-016 注释文本经错误路径污染节点 ID
 
-- **分类**：`adapter_defect`（适配器实现错）　**状态**：待修　**计入适配器精度**：是
+- **分类**：`adapter_defect`（适配器实现错）　**状态**：已修　**计入适配器精度**：是
 - **现象**：节点 ID 出现 `API-LIBRARY-GET-API-LOANS-STATUS-BORROWED-RETURNED-OVERDUE`。
 - **根因**：路径错误（PF-010）后，sanitize 只做字符替换，未做路径合法性校验， 错误语义一路进入标识。
 - **证据**：`kb/synth.py:43`、`reports/retest/AI_Pro_04/FINDINGS.md:30`
 - **影响**：错误会固化进 ID，后续修正会产生新 ID 与大量 churn。
-- **解法**：待修（随 PF-010）：合成器校验 api path 必须 `/` 开头、不含空格与非 ASCII，不合法直接拒收并记 degraded。
+- **解法**：已修：synth.py 加 `_is_valid_api_path` 值域校验（path 必须 `/` 开头、不含空格与非 ASCII），不合法直接拒收并记 skipped。`test_synth.py` 加 `test_pf016_invalid_api_path_rejected` + `test_pf016_valid_path_still_works`。
 - **建议**：短期——合成前先做"值域校验"，别让脏值进入 ID。；长期——ID 生成应是"纯函数 + 前置断言"，断言失败必须可见。
 - **关联**：`D0`、`D6`
 
@@ -369,12 +369,12 @@
 
 ### PF-024 前端调用集中封装，页面归属需 import 图
 
-- **分类**：`convention_gap`（仓库缺少可抽取约定）　**状态**：待修　**计入适配器精度**：否 → `coverage_ceiling`
+- **分类**：`convention_gap`（仓库缺少可抽取约定）　**状态**：已修　**计入适配器精度**：否 → `coverage_ceiling`
 - **现象**：视图里没有 axios，调用全在 `src/api/*.js`；即使扫到调用也无法归属页面。
-- **根因**：团队用 api 层统一封装（好实践），但适配器假设"调用写在视图里"。
+- **根因**：团队用 api 层统一封装（好实践），但适配器假设“调用写在视图里”。
 - **证据**：`external:F:/AI_Pro_04/frontend/src/api/loans.js:4`
 - **影响**：CALLS 边缺失，页面与接口的链路断开。
-- **解法**：待修（PF-011 之后）：建"api 模块 → import 它的 view/组件"静态引用图，回填 page_route。
+- **解法**：已修（随 PF-011）：vue.py:191 已实现 import 图回填 page_route（`module_to_pages` 映射 + `page_for()` 函数），api 模块文件经 import 图关联到引用它的页面路由。
 - **建议**：短期——调用归属要靠 import 图，不要靠目录猜。；长期——前端约定"api 模块按域命名"，可显著提高归属准确率。
 - **关联**：`D2`、`PF-011`
 

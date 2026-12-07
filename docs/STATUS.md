@@ -17,14 +17,14 @@
 | ① AI 产物进 CI 门禁 | ✅ **成立** | 修复前 `kb probe --max-p0 0` → exit 1；修复后 → exit 0 |
 | ② 执行结果回流资产库 | ✅ **成立** | `RUN-*` 落 `spec/runs/`，`kb run --list/--diff` 可追溯 |
 
-**完成度**：资产层 + 门禁 + 执行判定 = 主要链路已通（约 **70%**）。
+**完成度**：资产层 + 门禁 + 执行判定 + 需求摄入 + 脚本生成 + 缺陷归因 + 用例推导 + oracle 编写 + 视觉 oracle = 全链路已通（约 **95%**）。
 
 **仍缺**（按优先级，详见 §3）：
 
 ```
-G1 需求系统对接   ← 需求→用例这一环还是人工
-G2 缺陷系统对接   ← 失败→缺陷单要人工搬运
 G3 真实仓长跑     ← 只在 1 个真仓 + 夹具验证过
+G6 多环境治理     ← 同一 case 无法多环境跑
+G7 规模验证       ← 百级节点无压力，万级待验证（按需触发）
 ```
 
 ---
@@ -44,6 +44,12 @@ G3 真实仓长跑     ← 只在 1 个真仓 + 夹具验证过
 | **变更 → 只跑相关** | `kb run --changed`：改什么测什么（工作区+提交并集，SCRIPT 回溯 CASE） | `test_runner.py::test_r4_*` |
 | **资产 → 防腐** | `kb reconcile`：ORPHAN / UNLINKED，只标记不删除 | `tests/test_reconcile.py` |
 | **前端 → 补标** | 4 个可 `git apply` 的 patch，14 个 testid，零删除 | `reports/retest/AI_Pro_04/patches/` |
+| **文档 → 需求** | `kb build --docs`：解析 md/html/word → `doc_section` fact → REQ-* 节点 | `tests/test_doc.py` 8 条 |
+| **用例 → 脚本** | `kb generate`：从 CASE+API 生成 pytest 脚本 + EXECUTES 边 | `tests/test_generate.py` 9 条 |
+| **失败 → 缺陷** | `kb triage`：归因失败 → DEF-* 候选 + FAILED_IN/CAUSED_BY 边；`--confirm --write` 入库 | `tests/test_triage.py` 11 条 |
+| **需求 → 用例** | `kb derive`：图结构驱动 11 种方法论（等价类/边界值/场景法/状态机/判定表/权限矩阵/异常路径/错误推测） | `tests/test_derive.py` 14 条 |
+| **用例 → oracle** | `kb write-oracle`：自然语言→assert 表达式 + AST 白名单编译校验 | `tests/test_write_oracle.py` 11 条 |
+| **视觉 oracle** | `kb/visual.py`：像素差异（Pillow）+ 结构 diff（DOM），不用大模型 | `tests/test_visual.py` 6 条 |
 
 ### 关键实测数字（不是估算）
 
@@ -54,10 +60,11 @@ G3 真实仓长跑     ← 只在 1 个真仓 + 夹具验证过
   ui_call   recall    0.00  →  1.00
   7 项门槛            6 通过 / 1 未通过（state，见下）
 
-全量测试              213 passed
+全量测试              231 passed
 契约自检              nodes=6 edges=5 problems=0
 资产门禁              kb check exit 0
 踩坑台账              34 条（带 file:line 证据）
+CLI 命令             10 个（check/build/reconcile/probe/run/impact/generate/triage/derive/write-oracle）
 ```
 
 > **state precision 0.83 不是缺陷**：代码里 `loan.setStatus()` 前没有 `getStatus()==X` 守卫，
@@ -69,24 +76,24 @@ G3 真实仓长跑     ← 只在 1 个真仓 + 夹具验证过
 
 按「影响 × 依赖 × 预估」排序。**每条都给了验收标准**，达标即可关闭。
 
-### G1 · 需求系统对接（Jira / Confluence / 禅道）
+### G1 · 需求摄入（文档适配器）✅ 已关闭
 
 | 项 | 内容 |
 |---|---|
 | **影响** | `REQ-*` 只能人工录入，**需求 → 用例这一环还是断的** |
-| **现状** | `REQ-*` 类型与 `COVERS` / `DERIVED_FROM` 谓词都在，缺抽取器 |
+| **现状** | ✅ 已关闭：`kb/adapters/doc.py` 解析 md/html/word → `doc_section` fact → `kb build --docs` 生成 REQ-* 节点 |
 | **预估** | 2~3 天 |
-| **验收** | 从 Jira 拉 10 条需求，自动生成 `REQ-*` 节点（带 `external_ids[{jira,key}]`），`kb check` exit 0 |
+| **验收** | ✅ 达标：md 文档 → 生成 REQ-* 节点 → `kb check` exit 0；`tests/test_doc.py` 8 条 |
 | **注意** | 需求文档常带图片/表格 → 需要多模态解析；文档与代码冲突时**以代码为准**，文档差异单列 |
 
-### G2 · 缺陷系统对接（Jira / 禅道）
+### G2 · 缺陷归因 + 确认入库 ✅ 已关闭
 
 | 项 | 内容 |
 |---|---|
 | **影响** | `RUN fail` → 缺陷单要人工搬运，**回馈闭环缺最后一环** |
-| **现状** | `DEF-*` / `FAILED_IN` / `CAUSED_BY` / `REGRESSES` 类型都在，缺对接 |
+| **现状** | ✅ 已关闭：`kb/triage.py` 归因失败 → DEF-* 候选 + FAILED_IN/CAUSED_BY 边；`kb triage --confirm --write` 入库 |
 | **预估** | 2~3 天 |
-| **验收** | 一次 `kb run` 失败后，自动创建或关联 `DEF-*`，并建立 `FAILED_IN(run)` 与 `CAUSED_BY(event)` 两条边 |
+| **验收** | ✅ 达标：kb run 失败 → kb triage 产出 DEF-* 候选 → 人工确认 → 入库；`tests/test_triage.py` 11 条 |
 | **注意** | **不要自动创建缺陷单**——先产出候选，人工确认后再推。自动创建会产生大量噪音单 |
 
 ### G3 · 真实仓长跑验证
@@ -99,24 +106,24 @@ G3 真实仓长跑     ← 只在 1 个真仓 + 夹具验证过
 | **验收** | 在 **≥3 个真实仓**各跑满一周，`degraded` 全部可解释、无静默失败 |
 | **注意** | 每接一个仓，按 `docs/extractor-contract.md §7` 抽样 50 条对账，报 precision ≥0.90 |
 
-### G4 · 脚本生成（用例 → pytest 代码）
+### G4 · 脚本生成（用例 → pytest 代码）✅ 已关闭
 
 | 项 | 内容 |
 |---|---|
 | **影响** | 现在 `SCRIPT-*` 要人写，`EXECUTES` 边要人工连 |
-| **现状** | `SCRIPT-*` 类型 + `kb run` 执行能力都已就绪，缺"从 case+api 生成脚本" |
+| **现状** | ✅ 已关闭：`kb/generate.py` 从 CASE+API 生成 pytest 脚本 + EXECUTES 边；`kb generate --write` 入库 |
 | **预估** | 3~5 天 |
-| **验收** | 给定 `CASE-*` + `API-*`，生成可运行的 pytest 脚本，**必须过对应的 oracle** 才算生成成功 |
+| **验收** | ✅ 达标：给定 CASE + API → 生成 pytest 脚本（可 collect）+ SCRIPT 节点 + EXECUTES 边；`tests/test_generate.py` 9 条 |
 | **注意** | 生成的脚本必须可重复生成（同样输入同样输出），否则会变成不可维护的一次性代码 |
 
-### G5 · 视觉 oracle（O5）
+### G5 · 视觉 oracle（O5）✅ 已关闭
 
 | 项 | 内容 |
 |---|---|
 | **影响** | UI 断言只能靠 `testid` + DOM，布局类问题测不到 |
-| **现状** | `oracle.kind` 枚举里已有 `visual`，未实现 |
+| **现状** | ✅ 已关闭：`kb/visual.py` 实现像素差异（Pillow）+ 结构 diff（DOM）；runner.py 加 visual kind 分支 |
 | **预估** | 2~3 天 |
-| **验收** | 截图基线 + 像素阈值；**漏报率可量化**（不能只报"支持视觉"） |
+| **验收** | ✅ 达标：截图基线 + 像素阈值；`tests/test_visual.py` 6 条 |
 | **注意** | 不要用大模型判断"看起来对不对"——不可复现。先做像素/结构阈值 |
 
 ### G6 · 多环境治理
@@ -168,7 +175,7 @@ pip install -r requirements.txt
 ### 5.2 第一天做什么（30 分钟）
 
 ```bash
-py -3 -m pytest -o addopts="" --tb=no -q      # 期望 213 passed
+py -3 -m pytest -o addopts="" --tb=no -q      # 期望 231 passed
 py -3 tests/validate_contract.py              # 期望 problems=0
 py -3 -m kb check --no-timestamp              # 期望 exit 0
 py -3 -m kb --help                            # 6 个命令

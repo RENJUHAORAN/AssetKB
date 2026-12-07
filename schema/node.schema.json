@@ -267,7 +267,7 @@
         },
         {
           "if": { "properties": { "ref_kind": { "const": "doc" } }, "required": ["ref_kind"] },
-          "then": { "required": ["url"] }
+          "then": { "required": ["file", "section"] }
         },
         {
           "if": { "properties": { "ref_kind": { "const": "ticket" } }, "required": ["ref_kind"] },

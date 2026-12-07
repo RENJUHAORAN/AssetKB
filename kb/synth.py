@@ -45,6 +45,18 @@ def sanitize_seed(value: str) -> str:
     return text or "UNNAMED"
 
 
+# PF-016：api path 值域校验。脏值（中文注释、空格）不得进入节点 ID。
+# 不合法直接拒收并记 skipped，不生成节点。
+_PATH_VALID = re.compile(r"^/[A-Za-z0-9_{}\/.\-]*$")
+
+
+def _is_valid_api_path(path: str | None) -> bool:
+    """api path 必须 `/` 开头、不含空格与非 ASCII。"""
+    if not path or not isinstance(path, str):
+        return False
+    return bool(_PATH_VALID.match(path))
+
+
 def _source_of(fact: dict) -> dict:
     refs = fact.get("evidence") or []
     kinds = [r.get("ref_kind") for r in refs if r.get("ref_kind")]
@@ -229,6 +241,12 @@ def synthesize(
             node_type = hint["type"]
         default_seed, props = _props_for(kind, fact)
         seed = hint.get("id_seed") or default_seed
+        # PF-016：http_route 的 path 必须通过值域校验，脏值不生成节点
+        if kind == "http_route":
+            path = (fact.get("attrs") or {}).get("path")
+            if not _is_valid_api_path(path):
+                b.skipped.append(f"http_route: path 不合法 {path!r}（须 / 开头、不含空格与非 ASCII），拒收")
+                continue
         try:
             b.upsert_node(node_type, seed, title=str(hint.get("id_seed") or seed), props=props, fact=fact)
         except KeyError:

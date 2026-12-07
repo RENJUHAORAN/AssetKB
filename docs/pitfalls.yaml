@@ -315,8 +315,8 @@ entries:
       - kb/synth.py:43
       - reports/retest/AI_Pro_04/FINDINGS.md:30
     impact: '错误会固化进 ID，后续修正会产生新 ID 与大量 churn。'
-    fix: '待修（随 PF-010）：合成器校验 api path 必须 `/` 开头、不含空格与非 ASCII，不合法直接拒收并记 degraded。'
-    status: open
+    fix: '已修：synth.py 加 _is_valid_api_path 值域校验（path 必须 / 开头、不含空格与非 ASCII），不合法直接拒收并记 skipped。test_synth.py 加 test_pf016_invalid_api_path_rejected + test_pf016_valid_path_still_works。'
+    status: fixed
     counts_toward_precision: true
     proxy_metric: null
     advice:
@@ -467,8 +467,8 @@ entries:
     evidence:
       - external:F:/AI_Pro_04/frontend/src/api/loans.js:4
     impact: 'CALLS 边缺失，页面与接口的链路断开。'
-    fix: '待修（PF-011 之后）：建"api 模块 → import 它的 view/组件"静态引用图，回填 page_route。'
-    status: open
+    fix: '已修（随 PF-011）：vue.py:191 已实现 import 图回填 page_route（module_to_pages 映射 + page_for() 函数），api 模块文件经 import 图关联到引用它的页面路由。'
+    status: fixed
     counts_toward_precision: false
     proxy_metric: coverage_ceiling
     advice:
